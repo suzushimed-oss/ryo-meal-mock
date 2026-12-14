@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寮ごはん申告 見本</title>
+<meta name="claude:search" content="寮の食事申告アプリの画面見本。朝食と夕食を週ごとに大きなボタンで選び、点で示すカレンダーで見返せる。担当者向けの食数の画面もある。名前と人数は架空。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+  :root { --bg:#fff; --paper:#fff; --ink:#1b1d1c; --sub:#5d6461; --line:#d8dcda; --accent:#1f6b52; --weak:#e6f1ec;
+    --warn:#a34e00; --warnbg:#fff0dd; --sun:#b3261e; --sat:#1d4f91; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:#d9dcdb; color:var(--ink); font:15px/1.5 "BIZ UDPGothic","Meiryo",sans-serif; }
+  button, select { font:inherit; color:inherit; cursor:pointer; }
+  button:disabled { cursor:default; }
+  .demo { display:flex; gap:6px; justify-content:center; align-items:center; padding:8px; font-size:12px; background:#3a3833; color:#fff; flex-wrap:wrap; }
+  .demo button { border:1px solid #8a867d; background:transparent; color:#fff; border-radius:99px; padding:3px 12px; }
+  .demo button.on { background:#fff; color:#22211e; font-weight:700; }
+  .app { max-width:430px; margin:0 auto; background:var(--bg); min-height:100vh; padding:0 14px 110px; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 0 10px; }
+  header h1 { font-size:18px; margin:0; }
+  .chip { border:1px solid var(--line); background:var(--paper); border-radius:99px; padding:5px 12px; font-size:13px; }
+  .tabs { display:flex; background:#eef0ef; border-radius:10px; padding:3px; margin-bottom:10px; }
+  .tabs button { flex:1; border:none; background:transparent; border-radius:8px; padding:7px; font-size:14px; color:var(--sub); }
+  .tabs button.on { background:var(--paper); color:var(--ink); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .weeknav { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; background:var(--paper); border-radius:12px; padding:8px 4px; }
+  .weeknav button { border:none; background:transparent; font-size:26px; height:44px; color:var(--accent); }
+  .weeknav button:disabled { color:var(--line); }
+  .weeknav div { text-align:center; }
+  .weeknav b { display:block; font-size:18px; }
+  .weeknav small { color:var(--sub); font-size:12px; }
+  .status { margin:8px 0; border-radius:10px; padding:8px 12px; font-size:13px; font-weight:700; background:var(--weak); color:var(--accent); }
+  .status.soon { background:var(--warnbg); color:var(--warn); }
+  .status.closed { background:#eef0ef; color:var(--sub); }
+  .quick { display:flex; gap:6px; margin-bottom:8px; }
+  .quick button { flex:1; border:1px solid var(--line); background:var(--paper); border-radius:99px; padding:6px 4px; font-size:13px; }
+  .day { display:grid; grid-template-columns:58px 1fr 1fr; gap:8px; margin-bottom:8px; }
+  .date { border:none; background:transparent; padding:0; text-align:center; line-height:1.2; }
+  .date b { display:block; font-size:18px; white-space:nowrap; }
+  .date span { font-size:12px; }
+  .date.sun { color:var(--sun); } .date.sat { color:var(--sat); }
+  .meal { height:58px; border-radius:12px; border:2px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:space-between; padding:0 12px; }
+  .meal .l { font-weight:700; font-size:17px; color:var(--sub); }
+  .meal .n { font-size:12px; color:var(--sub); }
+  .meal.on { background:var(--accent); border-color:var(--accent); }
+  .meal.on .l, .meal.on .n { color:#fff; }
+  .meal.changed { box-shadow:0 0 0 3px #f0a04b; }
+  .meal:disabled { opacity:.75; }
+  .hint { font-size:12px; color:var(--sub); text-align:center; }
+  .bar { position:fixed; left:0; right:0; bottom:0; margin:0 auto; max-width:430px; background:var(--paper); border-top:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  .bar div { flex:1; font-weight:700; }
+  .bar small { display:block; font-weight:400; font-size:12px; color:var(--sub); }
+  .bar small.warn { color:var(--warn); font-weight:700; }
+  .primary { border:none; background:var(--accent); color:#fff; border-radius:12px; padding:12px 24px; font-weight:700; font-size:16px; }
+  .primary:disabled { background:#c5cac8; }
+  .weeknav, .card { border:1px solid var(--line); }
+  .link { display:block; margin:12px auto 0; border:none; background:transparent; color:var(--sub); font-size:13px; text-decoration:underline; }
+  .cal button span { display:block; border-radius:3px; }
+  .cal button span.on { background:var(--accent); color:#fff; }
+  .card { background:var(--paper); border-radius:12px; padding:10px; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; text-align:center; }
+  th, td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  th { font-size:13px; color:var(--sub); }
+  td { font-size:18px; } td:first-child { font-size:14px; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
+  .cal .h { font-size:12px; color:var(--sub); }
+  .cal button { border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:4px 0; font-size:11px; line-height:1.5; }
+  .cal button b { display:block; font-size:12px; }
+  select { width:100%; padding:10px; border-radius:10px; border:2px solid var(--warn); background:var(--warnbg); margin-bottom:8px; font-weight:700; }
+  .card label { display:block; font-size:13px; color:var(--sub); margin:8px 0 3px; }
+  .card input[type=text], .card input[type=search], .card input[type=password] { width:100%; font:inherit; font-size:17px; padding:11px 12px; border:2px solid var(--line); border-radius:10px; }
+  .card label.check { display:flex; gap:6px; align-items:center; margin:12px 0; }
+  .card .primary { width:100%; }
+  .sug button { width:100%; display:flex; justify-content:space-between; border:none; border-bottom:1px solid var(--line); background:var(--paper); padding:10px 12px; text-align:left; }
+  .sug small { color:var(--sub); }
+  .pin { display:flex; gap:6px; }
+  .pin button { flex:0 0 56px; border:1px solid var(--line); background:var(--paper); border-radius:10px; font-size:13px; }
+  .err { color:var(--sun); font-size:13px; font-weight:700; min-height:20px; margin:6px 0; }
+  .legend { display:flex; justify-content:flex-end; align-items:center; gap:5px; font-size:12px; color:var(--sub); margin:0 2px 6px; line-height:1; }
+  .mcal { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center; }
+  .mcal .h { font-size:12px; color:var(--sub); padding-bottom:2px; }
+  .dcell { border:none; background:transparent; border-radius:10px; min-height:52px; padding:6px 0; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .dcell b { font-size:14px; }
+  .dcell span { display:flex; gap:4px; line-height:1; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#dadedc; }
+  .dot.am.on { background:#e07b00; } .dot.pm.on { background:#2f6fc4; }
+  .dcell.off { color:#9aa19e; } .dcell.off .dot.on { opacity:.45; }
+  .dcell.now { box-shadow:inset 0 0 0 2px var(--accent); }
+  .hbtns { display:flex; gap:6px; align-items:center; }
+  .calbtn { display:inline-flex; align-items:center; gap:4px; border-color:var(--accent); color:var(--accent); font-weight:700; }
+  .calbtn.on { background:var(--accent); color:#fff; }
+  .calbtn svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; }
+  #sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:flex-end; justify-content:center; z-index:5; }
+  #sheet .p { width:100%; max-width:430px; background:var(--paper); border-radius:16px 16px 0 0; padding:16px; max-height:75vh; overflow:auto; }
+  #sheet h2 { margin:0 0 8px; font-size:18px; display:flex; justify-content:space-between; }
+  #sheet h2 button { border:none; background:transparent; font-size:22px; }
+</style>
+<style>
+  body { display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+  .demo { flex:none; flex-wrap:nowrap; gap:4px; padding:3px; font-size:10px; white-space:nowrap; }
+  .demo button { padding:0 8px; }
+  .app { flex:1; width:100%; min-height:0; display:flex; flex-direction:column; overflow-y:auto; padding:0 12px; }
+  .app > * { flex:none; }
+  header { padding:8px 0 6px; }
+  header h1 { font-size:16px; white-space:nowrap; }
+  .chip { padding:3px 9px; font-size:12px; white-space:nowrap; }
+  .tabs { margin-bottom:6px; } .tabs button { padding:4px; font-size:13px; }
+  .weeknav { padding:2px 4px; } .weeknav button { height:36px; font-size:24px; } .weeknav b { font-size:16px; }
+  .weeknav small.soon { color:var(--warn); font-weight:700; }
+  .quick { margin:6px 0; } .quick button { padding:3px; font-size:12px; }
+  .app > .rows { flex:1 1 0; display:flex; flex-direction:column; gap:5px; min-height:0; overflow-y:auto; }
+  .day { flex:1 1 0; min-height:34px; max-height:62px; margin:0; grid-template-rows:100%; }
+  .date { display:flex; flex-direction:column; justify-content:center; line-height:1.15; min-height:0; }
+  .date b { font-size:15px; } .date span { font-size:10px; }
+  .meal { height:100%; min-height:0; }
+  .app > .bar { position:static; margin:6px -12px 0; padding:7px 14px calc(7px + env(safe-area-inset-bottom)); max-width:none; }
+  .app > .rows + .bar { margin-top:6px; }
+  .primary { padding:8px 22px; }
+  select { padding:6px; margin-bottom:6px; }
+  .card { padding:8px; margin-bottom:6px; }
+  th, td { padding:3px 4px; } td { font-size:15px; }
+  .hint { margin:4px 0; }
+  .card label { margin:4px 0 2px; }
+  .card input[type=text], .card input[type=search], .card input[type=password] { padding:7px 10px; font-size:16px; }
+  .card label.check { margin:6px 0; }
+  .err { margin:2px 0; min-height:18px; }
+  .dcell { min-height:44px; gap:5px; padding:4px 0; }
+</style>
+</head>
+<body>
+<div class="demo">見本の切替（本物には出ません）
+  <button id="d-login" onclick="logout(true)">ログイン画面</button>
+  <button id="d-res" onclick="setRole(false)">寮生の画面</button>
+  <button id="d-adm" onclick="setRole(true)">担当者の画面</button>
+</div>
+<div class="app" id="app"></div>
+<div id="sheet" hidden onclick="if(event.target===this)this.hidden=true"></div>
+<script>
+// 名前と人数はすべて架空
+const PEOPLE = ['山田 太郎','佐藤 花子','鈴木 一郎','高橋 健','田中 美咲','伊藤 翔','渡辺 葵','中村 陸'];
+const DOW = ['日','月','火','水','木','金','土'];
+const TODAY = new Date(2026,11,14);
+const MEALS = ['朝','夕'];
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+const label = d => `${md(d)}(${DOW[d.getDay()]})`;
+const WEEKS = [0,1,2,3,4].map(w => {
+  const start = addDays(new Date(2026,11,9), w*7);
+  return { start, days:[0,1,2,3,4,5,6].map(i => addDays(start,i)), deadline:addDays(start,-1), closed:w===0 };
+});
+const saved = {};
+PEOPLE.forEach((p,pi) => WEEKS.forEach((w,wi) => w.days.forEach((d,di) => MEALS.forEach((m,mi) => {
+  if (wi < 2 && (pi*3 + di*5 + mi*7 + wi) % 4 < (pi ? 2 : wi ? 0 : 2)) saved[`${p}|${md(d)}|${m}`] = true;
+}))));
+
+const KANA = ['やまだ たろう','さとう はなこ','すずき いちろう','たかはし けん','たなか みさき','いとう しょう','わたなべ あおい','なかむら りく'];
+const ADMINS = ['佐藤 花子'];   // 本物では名簿の「担当者」のチェック
+let me = null, loginMode = 'login', cal = false;
+let admin = false, tab = 'mine', weekIdx = 1, calView = 'week', target = PEOPLE[0], pending = {};
+
+const who = () => admin && tab === 'proxy' ? target : me;
+const key = (d,m) => `${who()}|${md(d)}|${m}`;
+const isOn = (d,m) => key(d,m) in pending ? pending[key(d,m)] : !!saved[key(d,m)];
+const namesOf = (d,m) => PEOPLE.filter(p => { const k = `${p}|${md(d)}|${m}`; return k in pending ? pending[k] : saved[k]; });
+const editable = () => !WEEKS[weekIdx].closed || (admin && tab === 'proxy');
+
+function set(d,m,v) { const k = key(d,m); if (v === !!saved[k]) delete pending[k]; else pending[k] = v; }
+function tap(i,m) { if (!editable()) return; const d = WEEKS[weekIdx].days[i]; set(d,m,!isOn(d,m)); render(); }
+function all(m) { const ds = WEEKS[weekIdx].days.filter(d => d >= TODAY); const v = !ds.every(d => isOn(d,m)); ds.forEach(d => set(d,m,v)); render(); }
+function same() { const prev = WEEKS[weekIdx-1]; WEEKS[weekIdx].days.forEach((d,i) => MEALS.forEach(m => set(d,m,isOn(prev.days[i],m)))); render(); }
+function save() { for (const k in pending) saved[k] = pending[k]; pending = {}; render(); }
+function enter(name) { cal = false; me = name; admin = ADMINS.includes(name); tab = 'mine'; weekIdx = 1; target = PEOPLE.find(p => p !== name); pending = {}; render(); }
+function setRole(a) { enter(a ? ADMINS[0] : PEOPLE[0]); }
+function logout(force) { if (!force && Object.keys(pending).length) return toast('先に「確定する」を押してください'); me = null; admin = false; loginMode = 'login'; pending = {}; render(); }
+function setMode(m) { loginMode = m; render(); }
+const $ = id => document.getElementById(id);
+const err = t => { $('err').textContent = t; };
+const norm = t => t.replace(/[\s　]/g,'');
+function suggest() {
+  const q = norm($('in-name').value);
+  $('sug').innerHTML = q ? PEOPLE.map((p,i) => [p,KANA[i] || '']).filter(([p,k]) => norm(p).includes(q) || norm(k).includes(q))
+    .map(([p,k]) => `<button onclick="pick('${p}')"><span>${p}</span><small>${k}</small></button>`).join('') : '';
+}
+function pick(p) { $('in-name').value = p; $('sug').innerHTML = ''; $('in-pin').focus(); }
+function eye(b) { const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? '隠す' : '表示'; }
+const pinField = id => `<div class="pin"><input id="${id}" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><button type="button" onclick="eye(this)">表示</button></div>`;
+function doLogin() {
+  const name = PEOPLE.find(p => norm(p) === norm($('in-name').value));
+  if (!name) return err('名前を入力して、候補から選んでください');
+  if (!/^\d{4}$/.test($('in-pin').value)) return err('PINは数字4桁です');
+  enter(name);
+}
+function doRegister() {
+  const name = $('rg-name').value.trim(), kana = $('rg-kana').value.trim(), pin = $('rg-pin').value;
+  if (!name || !kana) return err('名前とふりがなを入力してください');
+  if (/[<>'"\\&`]/.test(name + kana)) return err('使えない記号が入っています');
+  if (PEOPLE.some(p => norm(p) === norm(name))) return err('その名前はすでに登録されています');
+  if (!/^\d{4}$/.test(pin)) return err('PINは数字4桁にしてください');
+  if (pin !== $('rg-pin2').value) return err('2回のPINが一致しません');
+  PEOPLE.push(name); KANA.push(kana); enter(name);
+}
+function loginHtml() {
+  const seg = `<div class="tabs"><button class="${loginMode==='login'?'on':''}" onclick="setMode('login')">名前で入る</button><button class="${loginMode==='register'?'on':''}" onclick="setMode('register')">はじめて登録</button></div>`;
+  const remember = '<label class="check"><input type="checkbox" checked> この端末に記憶する</label>';
+  const form = loginMode === 'login'
+    ? `<label>名前（ふりがなでも探せます）</label><input id="in-name" type="search" autocomplete="off" placeholder="例：やまだ" oninput="suggest()"><div class="sug" id="sug"></div>
+       <label>PIN（4桁）</label>${pinField('in-pin')}${remember}<div class="err" id="err"></div><button class="primary" onclick="doLogin()">入る</button>`
+    : `<label>名前</label><input id="rg-name" type="text" maxlength="20" placeholder="山田 太郎">
+       <label>ふりがな</label><input id="rg-kana" type="text" maxlength="30" placeholder="やまだ たろう">
+       <label>PIN（好きな数字4桁）</label>${pinField('rg-pin')}
+       <label>PIN（もう一度）</label>${pinField('rg-pin2')}${remember}<div class="err" id="err"></div><button class="primary" onclick="doRegister()">登録する</button>`;
+  return `<header><h1>寮ごはん申告</h1></header>${seg}<div class="card">${form}</div>
+    <p class="hint">${loginMode==='login' ? 'これは見本です。本物のPINは入れず、適当な4桁を入れてください。<br>「佐藤 花子」で入ると担当者の画面になります。' : 'PINは次に入るときに使います。'}</p>`;
+}
+function setTab(t) { if (Object.keys(pending).length) return toast('先に「確定する」を押してください'); tab = t; cal = false; render(); }
+function move(n) { weekIdx += n; render(); }
+
+function weekNav(note, soon) {
+  const w = WEEKS[weekIdx];
+  return `<div class="weeknav">
+    <button onclick="move(-1)" ${weekIdx===0?'disabled':''} aria-label="前の週">‹</button>
+    <div><b>${label(w.days[0])}〜${label(w.days[6])}</b><small class="${soon?'soon':''}">${note || '締切 ' + label(w.deadline) + ' 17:00'}</small></div>
+    <button onclick="move(1)" ${weekIdx===WEEKS.length-1?'disabled':''} aria-label="次の週">›</button></div>`;
+}
+
+function myCalHtml() {
+  const head = ['水','木','金','土','日','月','火'].map(x => `<div class="h">${x}</div>`).join('');
+  const cells = WEEKS.map((w,wi) => w.days.map((d,i) => `<button class="dcell ${w.closed && !(admin && tab === 'proxy') ? 'off' : ''} ${+d === +TODAY ? 'now' : ''}" onclick="weekIdx=${wi};cal=false;render();scrollTo(0,0)" aria-label="${label(d)} ${MEALS.map(m => m + (isOn(d,m) ? '食べる' : 'なし')).join(' ')}"><b>${(wi === 0 && i === 0) || d.getDate() === 1 ? md(d) : d.getDate()}</b><span>${MEALS.map((m,j) => `<i class="dot ${j?'pm':'am'} ${isOn(d,m)?'on':''}"></i>`).join('')}</span></button>`).join('')).join('');
+  return `<button class="link" style="margin:0 0 10px" onclick="cal=false;render()">‹ 週の画面に戻る</button>
+    <div class="card"><div class="legend"><i class="dot am on"></i>朝<i class="dot pm on"></i>夕</div><div class="mcal">${head}${cells}</div></div>
+    <p class="hint">日付を押すと、その週の画面を開きます</p>`;
+}
+function declareHtml() {
+  if (cal) return myCalHtml();
+  const w = WEEKS[weekIdx], ed = editable();
+  const note = w.closed ? (ed ? '締切済み（担当者は変更できます）' : '締切済み。変更は担当者にLINE')
+    : weekIdx === 1 ? '締切は明日の17:00です' : '';
+  const quick = ed ? `<div class="quick">
+    <button onclick="all('朝')">朝をぜんぶ</button><button onclick="all('夕')">夕をぜんぶ</button>
+    ${weekIdx > 0 ? '<button onclick="same()">前の週と同じ</button>' : ''}</div>` : '';
+  const rows = w.days.map((d,i) => `<div class="day">
+    <button class="date ${d.getDay()===0?'sun':d.getDay()===6?'sat':''}" onclick="openDay(${weekIdx},${i})"><b>${md(d)}</b><span>${DOW[d.getDay()]}・名前</span></button>
+    ${MEALS.map(m => `<button class="meal ${isOn(d,m)?'on':''} ${key(d,m) in pending?'changed':''}" ${ed?'':'disabled'}
+      aria-pressed="${isOn(d,m)}" onclick="tap(${i},'${m}')"><span class="l">${isOn(d,m)?'✓ ':''}${m}</span><span class="n">${namesOf(d,m).length}人</span></button>`).join('')}
+  </div>`).join('');
+  return weekNav(note, weekIdx === 1 || (w.closed && ed)) + quick + '<div class="rows">' + rows + '</div>';
+}
+
+function countHtml() {
+  const seg = `<div class="tabs"><button class="${calView==='week'?'on':''}" onclick="calView='week';render()">週</button><button class="${calView==='month'?'on':''}" onclick="calView='month';render()">月</button></div>`;
+  if (calView === 'week') {
+    const w = WEEKS[weekIdx];
+    const rows = w.days.map((d,i) => `<tr onclick="openDay(${weekIdx},${i})"><td>${label(d)}</td>${MEALS.map(m => `<td>${namesOf(d,m).length}</td>`).join('')}</tr>`).join('');
+    const sum = MEALS.map(m => `<td><b>${w.days.reduce((s,d) => s + namesOf(d,m).length, 0)}</b></td>`).join('');
+    return seg + weekNav() + `<div class="card" style="margin-top:8px"><table><tr><th>日付</th><th>朝</th><th>夕</th></tr>${rows}<tr><td><b>合計</b></td>${sum}</tr></table></div>
+      <button class="primary" style="width:100%" onclick="toast('この週の食数をコピーします（見本）')">人数をコピー</button>`;
+  }
+  const head = ['水','木','金','土','日','月','火'].map(x => `<div class="h">${x}</div>`).join('');
+  const cells = WEEKS.map((w,wi) => w.days.map((d,i) => `<button onclick="openDay(${wi},${i})"><b>${md(d)}</b>朝${namesOf(d,'朝').length}<br>夕${namesOf(d,'夕').length}</button>`).join('')).join('');
+  return seg + `<div class="card"><div class="cal">${head}${cells}</div></div>`;
+}
+
+function openDay(wi,i) {
+  const d = WEEKS[wi].days[i], s = document.getElementById('sheet');
+  s.innerHTML = `<div class="p"><h2>${label(d)}<button onclick="document.getElementById('sheet').hidden=true" aria-label="閉じる">×</button></h2>
+    ${MEALS.map(m => `<p><b>${m}　${namesOf(d,m).length}人</b><br>${namesOf(d,m).join('、') || 'まだいません'}</p>`).join('')}</div>`;
+  s.hidden = false;
+}
+
+function render() {
+  $('d-login').className = me ? '' : 'on';
+  document.getElementById('d-res').className = me && !admin ? 'on' : '';
+  document.getElementById('d-adm').className = admin ? 'on' : '';
+  if (!me) { $('app').innerHTML = loginHtml(); return; }
+  const tabs = admin ? `<div class="tabs">${[['mine','自分の申告'],['count','食数'],['proxy','代わりに入力']].map(([k,t]) => `<button class="${tab===k?'on':''}" onclick="setTab('${k}')">${t}</button>`).join('')}</div>` : '';
+  const proxy = admin && tab === 'proxy' ? `<select onchange="if(Object.keys(pending).length){toast('先に「確定する」を押してください');render();return}target=this.value;render()">${PEOPLE.filter(p => p !== me).map(p => `<option ${p===target?'selected':''} value="${p}">${p} さんの分を入力中</option>`).join('')}</select>` : '';
+  const counting = admin && tab === 'count';
+  let bar = '';
+  if (!counting && !cal && editable()) {
+    const w = WEEKS[weekIdx], n = Object.keys(pending).length;
+    const c = m => w.days.filter(d => isOn(d,m)).length;
+    bar = `<div class="bar"><div>朝 ${c('朝')}回・夕 ${c('夕')}回<small class="${n?'warn':''}">${n ? 'まだ保存していません' : '保存ずみ'}</small></div>
+      <button class="primary" ${n?'':'disabled'} onclick="save()">確定する</button></div>`;
+  }
+  document.getElementById('app').innerHTML = `<header><h1>寮ごはん申告</h1><div class="hbtns">${counting ? '' : `<button class="chip calbtn ${cal?'on':''}" aria-pressed="${cal}" onclick="cal=!cal;render();scrollTo(0,0)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>`}<button class="chip" onclick="logout()">${me}　切替</button></div></header>
+    ${tabs}${proxy}${counting ? countHtml() : declareHtml()}${bar}`;
+}
+function toast(msg) {
+  let t = $('toast');
+  if (!t) { document.body.insertAdjacentHTML('beforeend', '<div id="toast" role="status" style="position:fixed;left:50%;top:40px;transform:translateX(-50%);background:#22211e;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;width:max-content;max-width:90%;z-index:20"></div>'); t = $('toast'); }
+  t.textContent = msg; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => { t.hidden = true; }, 2500);
+}
+render();
+</script>
+</body>
+</html>
