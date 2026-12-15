@@ -282,6 +282,19 @@
   .todo { font-size: 13px; padding: 8px 10px; margin-bottom: 10px; background: var(--warn-weak); color: var(--warn); border-left: 3px solid var(--warn); }
   .todo .names { color: var(--ink); margin: 4px 0 6px; line-height: 1.8; }
   .todo .names span { display: inline-block; margin-right: 10px; }
+  /* 27人以上の回と、早出の可能性がある日 */
+  .cell .count.busy { background: var(--warn); color: #fff; border-radius: 3px; padding: 0 5px; }
+  .cell .count.busy b, .cell.mine .count.busy, .cell.mine .count.busy b { color: #fff; }
+  .mday .m.busy span:last-child { background: var(--warn); color: #fff; border-radius: 2px; padding: 0 3px; font-weight: 700; }
+  .meal .mh .busy { background: var(--warn); color: #fff; border-radius: 3px; padding: 0 5px; font-weight: 700; }
+  .evt { display: inline-block; font-size: 10.5px; line-height: 1.4; border: 1px solid var(--warn); color: var(--warn); border-radius: 2px;
+    padding: 0 3px; margin-left: 4px; font-weight: 700; vertical-align: 1px; }
+  .mday .evd { font-size: 9.5px; color: #fff; background: var(--warn); border-radius: 2px; padding: 0 2px; margin-left: 2px; font-weight: 700; }
+  .evnote { display: flex; gap: 6px; align-items: center; font-size: 13px; padding: 7px 10px; margin-bottom: 10px;
+    background: var(--warn-weak); color: var(--warn); border-left: 3px solid var(--warn); font-weight: 700; }
+  .evlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--sub); margin: 0 0 6px; align-items: center; }
+  .evlegend .sw { display: inline-block; background: var(--warn); color: #fff; border-radius: 2px; padding: 0 4px; font-weight: 700; margin-right: 3px; }
+  .stay th.ev { box-shadow: inset 0 3px 0 var(--warn); }
   .demo-banner { background: #fff6d8; color: #5a4300; font-size: 12.5px; line-height: 1.6; border-bottom: 1px solid #e6d39a; }
   .demo-in { max-width: 560px; margin: 0 auto; padding: 8px 14px; }
   .demo-in .dbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
@@ -1032,7 +1045,7 @@ const PLAN_MAX_DAYS = 90;   // 1回の勤務の長さの上限（年の打ち間
 
 // ── 見本用の仮サーバー（本物のGoogleには接続しない。データはこの画面の中だけ） ──
 const NOW = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16);
-const MOCK_ST = normSettings_({ '締切_何日前': '1', '締切_時刻': '12:00', '表示週数': '5', '週の開始曜日': '水' });
+const MOCK_ST = normSettings_({ '締切_何日前': '1', '締切_時刻': '12:00', '表示週数': '7', '週の開始曜日': '水' });
 const W0 = weekStartOf_(NOW.slice(0, 10), MOCK_ST.startDow);
 const FAMS = [['山田','やまだ'],['佐藤','さとう'],['鈴木','すずき'],['高橋','たかはし'],['田中','たなか'],['伊藤','いとう'],['渡辺','わたなべ'],['中村','なかむら'],['小林','こばやし'],['加藤','かとう'],
   ['吉田','よしだ'],['山本','やまもと'],['松本','まつもと'],['井上','いのうえ'],['木村','きむら'],['林','はやし'],['清水','しみず'],['山崎','やまざき'],['森','もり'],['池田','いけだ']];
@@ -1064,6 +1077,20 @@ PLANS[ROSTER[2].name] = [{ start: addDays_(TODAY, -3), end: addDays_(TODAY, 13),
 PLANS[ROSTER[1].name] = [{ start: addDays_(TODAY, -6), end: addDays_(TODAY, 1), pre: false, post: true }];
 // 前に来ていたが、今はいなくて次の予定もない人
 PLANS[ROSTER[7].name] = [{ start: addDays_(TODAY, -12), end: addDays_(TODAY, -4), pre: false, post: false }];
+// 大会・イベントで早出作業の可能性がある日（本番では設定シートに書く）
+const MOCK_EVENTS = ['2027-01-16','2027-01-17','2027-01-24','2027-01-30','2027-01-31',
+  '2027-02-07','2027-02-11','2027-02-12','2027-02-13','2027-02-14','2027-02-20','2027-02-21','2027-02-27','2027-02-28',
+  '2027-03-06','2027-03-07','2027-03-27','2027-03-28','2027-04-03','2027-04-04'];
+const BUSY_AT = 27;   // 食堂の上限。1回の食事がこの人数以上なら目立たせる（本番では設定シートに書く）
+// 大会の日だけ来る応援の人（続いた大会の日をまとめて、前日から翌日まで）
+const EV_BLOCKS = [];
+MOCK_EVENTS.forEach(d => { const b = EV_BLOCKS[EV_BLOCKS.length - 1];
+  if (b && addDays_(b.end, 1) === d) b.end = d; else EV_BLOCKS.push({ start: d, end: d }); });
+for (let i = 40; i < 72; i++) {
+  const f = FAMS[i % 20], g = GIVS[(i * 7 + Math.floor(i / 20) * 3) % 20];
+  ROSTER.push({ name: f[0] + ' ' + g[0], kana: f[1] + ' ' + g[1], pin: String(1000 + i), active: true });
+  PLANS[ROSTER[i].name] = EV_BLOCKS.map(b => ({ start: addDays_(b.start, -1), end: addDays_(b.end, 1), pre: false, post: false }));
+}
 const ENTRIES = [];
 Object.keys(PLANS).forEach(n => Object.keys(planSlots_(PLANS[n])).forEach(k => {
   if (rnd() < 0.08) return;                   // ときどき外で食べる
@@ -1084,7 +1111,8 @@ function mApply(who, changes) {
   return plan;
 }
 const server = {
-  getState: () => Object.assign(buildState_(MOCK.st, MOCK.roster, MOCK.entries, NOW), { plans: JSON.parse(JSON.stringify(MOCK.plans)) }),
+  getState: () => Object.assign(buildState_(MOCK.st, MOCK.roster, MOCK.entries, NOW),
+    { plans: JSON.parse(JSON.stringify(MOCK.plans)), events: MOCK_EVENTS, busyAt: BUSY_AT }),
   login: (n, p) => ({ name: n, isAdmin: mAuth(n, p).isAdmin }),
   register: (name, kana, pin) => {
     const n = normName_(name), k = toHiragana_(normName_(kana)), p = String(pin).trim();
@@ -1376,17 +1404,18 @@ function weekHtml() {
       else if (editable) st = icon('plus');
       return `<td><button class="${cls} ${me && !mine && !draft && !canEat(d.date, meal) ? 'nocell' : ''}" ${saving ? 'disabled' : ''} onclick="toggle('${d.date}','${meal}')"
         aria-label="${esc(d.label)} ${meal} ${names.length}人">
-        <span class="state">${st}</span><span class="count"><b>${names.length}</b>人</span></button></td>`;
+        <span class="state">${st}</span><span class="count ${busy(names.length) ? 'busy' : ''}"><b>${names.length}</b>人</span></button></td>`;
     }).join('');
     const isToday = d.date === state.today;
     return `<tr class="${d.date < state.today ? 'past' : ''}">
       <td><button class="daybtn ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}" onclick="openDay('${d.date}')">
-        <span>${esc(d.label)}</span><small>${isToday ? '<span class="today">今日</span>' : icon('users') + '名前'}${me && stayKind(who(), d.date) ? ' <span class="sk">' + stayKind(who(), d.date) + '</span>' : ''}</small></button></td>${cells}</tr>`;
+        <span>${esc(d.label)}${evTag(d.date)}</span><small>${isToday ? '<span class="today">今日</span>' : icon('users') + '名前'}${me && stayKind(who(), d.date) ? ' <span class="sk">' + stayKind(who(), d.date) + '</span>' : ''}</small></button></td>${cells}</tr>`;
   }).join('');
   return `
     <div class="weeks">${tabs}</div>
     ${noticeHtml(w)}
     ${editable && me.isAdmin ? bulkHtml(w) : ''}
+    ${weekLegend(w)}
     <table class="week">
       <thead><tr><th>日付</th>${state.meals.map(m => `<th>${m}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
@@ -1423,10 +1452,10 @@ function monthHtml() {
         const names = namesFor(d.date, meal, d.slots[meal]);
         const mine = !!me && names.includes(who());
         const draft = !!me && key in pending;
-        return `<span class="m ${mine ? 'mine' : ''} ${draft ? 'draft' : ''}"><span>${meal}</span><span>${names.length}</span></span>`;
+        return `<span class="m ${mine ? 'mine' : ''} ${draft ? 'draft' : ''} ${busy(names.length) ? 'busy' : ''}"><span>${meal}</span><span>${names.length}</span></span>`;
       }).join('');
       const cls = ['mday', dow === 0 ? 'sun' : dow === 6 ? 'sat' : '', d.date === state.today ? 'today' : '', d.date < state.today ? 'past' : ''].join(' ');
-      return `<button class="${cls}" onclick="openDay('${d.date}')"><span class="d">${md(d.date)}</span>${meals}</button>`;
+      return `<button class="${cls}" onclick="openDay('${d.date}')"><span class="d">${md(d.date)}${isEvent(d.date) ? '<span class="evd">早出</span>' : ''}</span>${meals}</button>`;
     }).join('');
     return wh + `<div class="row">${days}</div>`;
   }).join('');
@@ -1459,12 +1488,13 @@ function renderDay() {
       ? names.map(n => `<span class="nm ${me && n === who() ? 'me' : ''}">${esc(n)}</span>`).join('')
       : '<span class="empty">まだいません</span>';
     return `<div class="meal">
-      <div class="mh"><div><b>${meal}</b>　<span>${names.length}人</span></div>${btn}</div>
+      <div class="mh"><div><b>${meal}</b>　<span class="${busy(names.length) ? 'busy' : ''}" ${busy(names.length) ? 'title="食堂の上限（' + state.busyAt + '人）以上"' : ''}>${names.length}人</span></div>${btn}</div>
       <div class="names">${list}</div></div>`;
   }).join('');
   sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(d.label)}の詳細">
     <div class="ph"><h2>${esc(d.label)}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
     <div class="status">${status}${target ? '　<b class="for">' + esc(target) + ' さんの分を入力中</b>' : ''}</div>
+    ${evNote(d.date)}
     ${meals}
   </div>`;
   sheet.hidden = false;
@@ -1706,6 +1736,19 @@ function toast(msg, isErr) {
 
 // ───────────────────────── 見本で足した部分：勤務の予定と、予定表 ─────────────────────────
 function plansOf(n) { return (state.plans && state.plans[n]) || []; }
+// 大会・イベントで早出作業の可能性がある日か。1回の食事が多い（設定の人数以上）か
+function isEvent(date) { return (state.events || []).includes(date); }
+function busy(n) { return !!state.busyAt && n >= state.busyAt; }
+function evTag(date) { return isEvent(date) ? '<span class="evt" title="大会・イベントにより早出作業の可能性あり">早出</span>' : ''; }
+function evNote(date) { return isEvent(date) ? `<div class="evnote">${icon('alert')}大会・イベントにより、早出作業の可能性があります</div>` : ''; }
+// 週の表の上の説明：その週に早出の日か、多い回があるときだけ出す
+function weekLegend(w) {
+  const ev = w.days.some(d => isEvent(d.date));
+  const many = w.days.some(d => state.meals.some(m => busy(namesFor(d.date, m, d.slots[m]).length)));
+  if (!ev && !many) return '';
+  return `<div class="evlegend">${ev ? '<span><span class="evt" style="margin:0 3px 0 0">早出</span>大会・イベントにより早出作業の可能性あり</span>' : ''}
+    ${many ? `<span><span class="sw">${state.busyAt}+</span>${state.busyAt}人以上（食堂の上限）</span>` : ''}</div>`;
+}
 // その日、寮にいる理由（'勤務' / '前泊' / '後泊' / ''）
 function stayKind(n, date) {
   const ps = plansOf(n);
@@ -1891,7 +1934,7 @@ function stayHtml() {
   const head = days.map((d, i) => {
     const w = dowOf(d.date), day = Number(d.date.slice(8));
     const label = i === 0 || day === 1 ? md(d.date) : day;   // 月は最初の列と1日だけに出す
-    return `<th class="${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${w === 3 ? 'wed' : ''} ${d.date === state.today ? 'today' : ''}" style="padding:3px 3px">${label}<br>${'日月火水木金土'[w]}</th>`;
+    return `<th class="${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${w === 3 ? 'wed' : ''} ${d.date === state.today ? 'today' : ''} ${isEvent(d.date) ? 'ev' : ''}" style="padding:3px 3px" ${isEvent(d.date) ? 'title="大会・イベントにより早出作業の可能性あり"' : ''}>${label}<br>${'日月火水木金土'[w]}</th>`;
   }).join('');
   const rows = people.map(n => `<tr class="${me && n === who() ? 'mine' : ''}"><td class="nm" title="${esc(n)}">${esc(n)}</td>${days.map(d => {
     const k = stayKind(n, d.date), wed = dowOf(d.date) === 3 ? 'wed' : '';
@@ -1900,7 +1943,7 @@ function stayHtml() {
   }).join('')}</tr>`).join('');
   const foot = days.map(d => `<td class="${dowOf(d.date) === 3 ? 'wed' : ''}">${people.filter(n => stayKind(n, d.date)).length}</td>`).join('');
   return `${todoHtml()}
-    <div class="legend"><span><i style="background:var(--accent)"></i>勤務</span><span><i style="background:var(--accent-weak);border:1px solid var(--accent)"></i>前泊・後泊</span><span>横にずらすと先の日付</span></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>勤務</span><span><i style="background:var(--accent-weak);border:1px solid var(--accent)"></i>前泊・後泊</span><span><i style="background:var(--head);box-shadow:inset 0 3px 0 var(--warn)"></i>早出の可能性</span><span>横にずらすと先の日付</span></div>
     <div class="stay-wrap"><table class="stay">
       <thead><tr><th class="nm">名前</th>${head}</tr></thead>
       <tbody>${rows || `<tr><td class="nm">まだいません</td></tr>`}</tbody>
