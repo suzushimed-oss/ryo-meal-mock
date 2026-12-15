@@ -258,6 +258,7 @@
   .preview { font-size: 13px; background: var(--head); border-radius: 3px; padding: 8px 10px; margin-bottom: 10px; }
   .preview b { font-size: 15px; }
   .preview .sub { color: var(--sub); font-size: 12px; margin-top: 4px; }
+  .preview .warn { color: var(--warn); font-weight: 700; }
   .prow { display: flex; gap: 8px; justify-content: flex-end; }
   /* 滞在の一覧 */
   .legend { display: flex; gap: 12px; font-size: 12px; color: var(--sub); margin-bottom: 6px; align-items: center; }
@@ -1017,6 +1018,17 @@ function planSlots_(periods) {
   });
   return s;
 }
+/** 泊まる夜（その日の夜に寮に泊まる日）。前泊なら初日の前日から、後泊なら最終日まで */
+function planNights_(p) {
+  return { from: p.pre ? addDays_(p.start, -1) : p.start, to: p.post ? p.end : addDays_(p.end, -1) };
+}
+/** 2つの回がぶつかるか：勤務の日が重なる、または泊まる夜が重なる */
+function plansClash_(a, b) {
+  if (a.start <= b.end && b.start <= a.end) return true;
+  const x = planNights_(a), y = planNights_(b);
+  return x.from <= x.to && y.from <= y.to && x.from <= y.to && y.from <= x.to;
+}
+const PLAN_MAX_DAYS = 90;   // 1回の勤務の長さの上限（年の打ち間違いで何百回分も入るのを防ぐ）
 
 // ── 見本用の仮サーバー（本物のGoogleには接続しない。データはこの画面の中だけ） ──
 const NOW = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16);
@@ -1091,22 +1103,25 @@ const server = {
   savePlan: (n, p, periods, target) => {
     const a = mAuth(n, p); const who = target || n;
     if (who !== n && !a.isAdmin) throw new Error('他の人の分は変更できません');
-    periods.forEach(x => {
+    if (!MOCK.roster.some(r => r.name === who)) throw new Error('名簿にない名前です');
+    periods.forEach((x, i) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(x.start) || !/^\d{4}-\d{2}-\d{2}$/.test(x.end)) throw new Error('勤務の初日と最終日を入れてください');
       if (x.end < x.start) throw new Error('最終日が初日より前になっています');
+      if (x.end > addDays_(x.start, PLAN_MAX_DAYS)) throw new Error('1回の勤務が' + PLAN_MAX_DAYS + '日を超えています。日付（年）を確かめてください');
+      periods.forEach((y, j) => { if (j > i && plansClash_(x, y)) throw new Error('予定どうしの日付が重なっています'); });
     });
     const before = planSlots_(MOCK.plans[who] || []), after = planSlots_(periods);
-    const today = NOW.slice(0, 10), changes = []; let skipped = 0;
+    const today = NOW.slice(0, 10), changes = []; let skipped = 0, lockedChanged = 0;
     new Set(Object.keys(before).concat(Object.keys(after))).forEach(k => {
       if (!!before[k] === !!after[k]) return;
       const date = k.split('|')[0];
-      if (date < today) return;
-      if (!a.isAdmin && isLocked_(date, MOCK.st, NOW)) { skipped++; return; }
+      if (date <= today) return;            // 今日より前と今日の分は変えない（今日の分は週の画面で直す）
+      if (isLocked_(date, MOCK.st, NOW)) { if (!a.isAdmin) { skipped++; return; } lockedChanged++; }
       changes.push({ date, meal: k.split('|')[1], eat: !!after[k] });
     });
     if (periods.length) MOCK.plans[who] = periods; else delete MOCK.plans[who];
     const plan = mApply(who, changes);
-    return { state: server.getState(), added: plan.add.length, removed: plan.removed.length, skipped };
+    return { state: server.getState(), added: plan.add.length, removed: plan.removed.length, skipped, lockedChanged };
   },
 };
 function makeRunner() {
@@ -1152,7 +1167,7 @@ window.google = { script: { get run() { return makeRunner(); } } };
 
   <div id="main"><div class="loading">読み込み中…</div></div>
 </div>
-<div id="sheet" hidden onclick="if (event.target === this) closeDay()"></div>
+<div id="sheet" hidden onclick="if (event.target === this) closeSheet()"></div>
 <div id="bar" hidden></div>
 <div id="toast" hidden></div>
 
@@ -1320,7 +1335,7 @@ function renderMain() {
     ${body}
     <div class="tools">
       <button class="btn plain small" onclick="refresh()">${icon('refresh')}最新に更新</button>
-      <button class="btn plain small" onclick="copySummary()">${icon('copy')}人数をコピー</button>
+      ${view === 'stay' ? '' : `<button class="btn plain small" onclick="copySummary()">${icon('copy')}人数をコピー</button>`}
     </div>
     <textarea id="copy-box" readonly hidden></textarea>
     <p class="hint">最終更新：${esc(state.now)}</p>`;
@@ -1357,7 +1372,7 @@ function weekHtml() {
       let st = '';
       if (draft) st = pending[key] ? icon('plus') + '追加' : icon('minus') + '取消';
       else if (mine) st = icon('check') + '食べる';
-      else if (editable && !canEat(d.date, meal)) st = '<span class="na">提供なし</span>';
+      else if (editable && !canEat(d.date, meal)) st = (me.isAdmin ? icon('plus') : '') + '<span class="na">提供なし</span>';
       else if (editable) st = icon('plus');
       return `<td><button class="${cls} ${me && !mine && !draft && !canEat(d.date, meal) ? 'nocell' : ''}" ${saving ? 'disabled' : ''} onclick="toggle('${d.date}','${meal}')"
         aria-label="${esc(d.label)} ${meal} ${names.length}人">
@@ -1371,6 +1386,7 @@ function weekHtml() {
   return `
     <div class="weeks">${tabs}</div>
     ${noticeHtml(w)}
+    ${editable && me.isAdmin ? bulkHtml(w) : ''}
     <table class="week">
       <thead><tr><th>日付</th>${state.meals.map(m => `<th>${m}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
@@ -1669,7 +1685,7 @@ async function copySummary() {
 }
 
 window.addEventListener('beforeunload', e => { if (pendingCount() > 0) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && openDate) closeDay(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (openDate || planDraft)) closeSheet(); });
 
 // ───────────────────────── 小物 ─────────────────────────
 // 端末への記憶。LINE内ブラウザ等で localStorage が使えなくてもアプリ自体は止めない
@@ -1700,7 +1716,9 @@ function stayKind(n, date) {
 }
 // その回に食事が出るか（予定から決まる）
 function canEat(date, meal) { return !!planSlots_(plansOf(who()))[date + '|' + meal]; }
-function planText(p) { return `${labelOf_(p.start)}〜${labelOf_(p.end)}`; }
+// 半年以上離れた日付には年を付ける（年の打ち間違いに気づけるように）
+function yr(date) { return Math.abs(daysBetween(state.today, date)) > 180 ? date.slice(0, 4) + '年' : ''; }
+function planText(p) { return `${yr(p.start)}${labelOf_(p.start)}〜${yr(p.end)}${labelOf_(p.end)}`; }
 
 // 寮にいる最初の日・最後の日（前泊・後泊を含む）
 function stayFrom(p) { return p.pre ? addDays_(p.start, -1) : p.start; }
@@ -1751,7 +1769,30 @@ function editPlan(i) {
   if (pendingCount() > 0) return toast('未確定の食事の変更があります。先に「確定する」か「元に戻す」を押してください', true);
   planIdx = i;
   planDraft = [i >= 0 ? Object.assign({}, plansOf(who())[i]) : { start: '', end: '', pre: false, post: false }];
+  planOrig = JSON.stringify(planDraft);
   renderPlan();
+}
+let planOrig = '';
+// 背景・Esc で閉じるとき：予定を入力中で、内容を変えていたら確かめる
+function closeSheet() {
+  if (planDraft && JSON.stringify(planDraft) !== planOrig && !confirm('入力中の内容を消して閉じますか？')) return;
+  closeDay();
+}
+// 保存したら実際に変わる食事（今日より後の分だけ）。締切済みの週の分は別に数える
+function planDiff(newPlans) {
+  const before = planSlots_(plansOf(who())), after = planSlots_(newPlans);
+  const locked = date => { const w = state.weeks.find(x => x.days.some(d => d.date === date)); return !!(w && w.locked); };
+  const r = { add: [], remove: [], locked: 0 };
+  new Set(Object.keys(before).concat(Object.keys(after))).forEach(k => {
+    if (!!before[k] === !!after[k]) return;
+    const date = k.split('|')[0];
+    if (date <= state.today) return;
+    if (locked(date)) { r.locked++; if (!me.isAdmin) return; }
+    (after[k] ? r.add : r.remove).push(k);
+  });
+  const ord = k => k.slice(0, 10) + (k.endsWith('朝') ? '0' : '1');   // 日付順、同じ日は朝→夕
+  r.add.sort((a, b) => ord(a) < ord(b) ? -1 : 1);
+  return r;
 }
 function setP(i, k, v) {
   planDraft[i][k] = v;
@@ -1779,14 +1820,19 @@ function renderPlan() {
   const ok = planDraft.filter(p => p.start && p.end && p.end >= p.start);
   let prev = '<div class="preview">初日と最終日を選ぶと、食事が出る回が自動で「食べる」になります</div>';
   if (ok.length) {
-    const ord = k => k.slice(0, 10) + (k.endsWith('朝') ? '0' : '1');   // 日付順、同じ日は朝→夕
-    const keys = Object.keys(planSlots_(ok)).sort((a, b) => ord(a) < ord(b) ? -1 : 1);
-    const nm = k => md(k.split('|')[0]) + (k.endsWith('朝') ? ' 朝食' : ' 夕食');
-    prev = keys.length
-      ? `<div class="preview"><b>${nm(keys[0])} 〜 ${nm(keys[keys.length - 1])}</b><br>この ${keys.length}回の食事が「食べる」になります`
-      : `<div class="preview"><b>食事はありません</b><br>勤務のあとに泊まらないためです`;
-    prev += `<div class="sub">食事が出るのは、翌日も勤務がある夜の夕食と、その翌朝の朝食だけです。前泊・後泊は素泊まりで、勤務初日の朝食と最終日の夕食も出ません。<br>
-      食べない回は、保存したあと週の画面で外してください。締切を過ぎた週の食事は変わりません（担当者にLINE）。</div></div>`;
+    const nm = k => yr(k.slice(0, 10)) + md(k.split('|')[0]) + (k.endsWith('朝') ? ' 朝食' : ' 夕食');
+    const others = plansOf(who()).filter((x, i) => i !== planIdx);
+    const d = planDiff(others.concat(ok));
+    const lines = [];
+    if (d.add.length) lines.push(`<b>${nm(d.add[0])} 〜 ${nm(d.add[d.add.length - 1])}</b><br>この間の ${d.add.length}回が「食べる」になります`);
+    if (d.remove.length) lines.push(`<b>${d.remove.length}回の食事を取り消します</b>`);
+    if (!lines.length && !d.locked) lines.push(Object.keys(planSlots_(ok)).length ? '<b>食事の申告は変わりません</b>' : '<b>食事はありません</b><br>勤務のあとに泊まらないためです');
+    if (d.locked) lines.push(me.isAdmin
+      ? `<span class="warn">締切済みの週の ${d.locked}回も変わります（担当者として変更）</span>`
+      : `<span class="warn">締切済みの週の ${d.locked}回は変わりません。担当者にLINEしてください</span>`);
+    prev = `<div class="preview">${lines.join('<br>')}
+      <div class="sub">食事が出るのは、翌日も勤務がある夜の夕食と、その翌朝の朝食だけです。前泊・後泊は素泊まりで、勤務初日の朝食と最終日の夕食も出ません。<br>
+      今日の分と、前に自分で外した回は変わりません。食べない回は、保存したあと週の画面で外してください。</div></div>`;
   }
   sheet.innerHTML = `<div class="panel" role="dialog" aria-label="勤務の予定">
     <div class="ph"><h2>${target ? esc(target) + ' さんの' : ''}${planIdx < 0 ? (upcoming(who()).length ? '次の勤務' : '勤務の予定') : '勤務の予定を変更'}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
@@ -1808,8 +1854,9 @@ async function savePlanUI(remove) {
   const others = plansOf(who()).filter((x, i) => i !== planIdx);
   if (!remove) {
     if (!p.start || !p.end) return toast('勤務の初日と最終日を選んでください', true);
-    const hit = others.find(x => stayFrom(p) <= stayTo(x) && stayFrom(x) <= stayTo(p));
-    if (hit) return toast('ほかの予定（' + planText(hit) + '）と日付が重なっています', true);
+    if (p.end > addDays_(p.start, PLAN_MAX_DAYS)) return toast('1回の勤務が' + PLAN_MAX_DAYS + '日を超えています。日付（年）を確かめてください', true);
+    const hit = others.find(x => plansClash_(p, x));
+    if (hit) return toast('ほかの予定（' + planText(hit) + '）と日付か泊まる夜が重なっています', true);
   }
   const ps = (remove ? others : others.concat([p])).sort((a, b) => a.start < b.start ? -1 : 1);
   saving = true; renderPlan();
@@ -1820,14 +1867,16 @@ async function savePlanUI(remove) {
     const parts = [];
     if (r.added) parts.push('食事 ' + r.added + '回を「食べる」に');
     if (r.removed) parts.push(r.removed + '回を取り消し');
-    toast((remove ? '予定を削除しました' : '予定を保存しました') + (parts.length ? '。' + parts.join('、') : '') + (r.skipped ? '（締切済みの週は変えていません）' : ''));
+    toast((remove ? '予定を削除しました' : '予定を保存しました') + (parts.length ? '。' + parts.join('、') : '') + (r.skipped ? '（締切済みの週の' + r.skipped + '回は変えていません）' : '') + (r.lockedChanged ? '（締切済みの週の' + r.lockedChanged + '回も変えました）' : ''),
+      !!r.skipped);
   } catch (e) { toast(e.message, true); }
   finally { saving = false; render(); }
 }
 // 「変更」の画面の「削除」：確かめてから、その回を消す（食べる予定も取り消す）
 function clearPlan() {
   const p = plansOf(who())[planIdx];
-  if (!p || !confirm(planText(p) + ' の勤務を削除します。この回の食事の申告も取り消されます（締切済みの週は変わりません）。よろしいですか？')) return;
+  if (!p || !confirm(planText(p) + ' の勤務を削除します。この回の食事の申告も取り消されます' +
+    (me.isAdmin ? '（締切済みの週の分も取り消されます）' : '（締切済みの週は変わりません）') + '。よろしいですか？')) return;
   savePlanUI(true);
 }
 
@@ -1861,25 +1910,33 @@ function stayHtml() {
 
 // 担当者だけ：次の予定がまだの人（今いない人と、3日以内に帰って次が未定の人）
 function todoGroups() {
-  const away = state.names.filter(n => !upcoming(n).length);
+  const none = state.names.filter(n => !plansOf(n).length);
+  const away = state.names.filter(n => plansOf(n).length && !upcoming(n).length);
   const leaving = state.names.filter(n => { const up = upcoming(n);
     return up.length === 1 && daysBetween(state.today, stayTo(up[0])) <= 3; });
-  return { away, leaving };
+  return { none, away, leaving };
 }
 function todoHtml() {
   if (!me || !me.isAdmin) return '';
   const g = todoGroups();
-  if (!g.away.length && !g.leaving.length) return '';
+  const total = g.none.length + g.away.length + g.leaving.length;
+  if (!total) return '';
   const list = a => `<div class="names">${a.map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
-  return `<div class="todo"><b>次の予定がまだの人 ${g.away.length + g.leaving.length}人</b>
+  return `<div class="todo"><b>次の予定がまだの人 ${total}人</b>
     ${g.leaving.length ? '<div class="tg">もうすぐ帰る人（3日以内）</div>' + list(g.leaving) : ''}
     ${g.away.length ? '<div class="tg">今いなくて、次に来る予定もない人</div>' + list(g.away) : ''}
+    ${g.none.length ? '<div class="tg">予定をまだ一度も入れていない人</div>' + list(g.none) : ''}
     <button class="btn plain small" onclick="copyTodo()">${icon('copy')}名前をコピー</button></div>`;
 }
 async function copyTodo() {
-  const g = todoGroups(), none = g.leaving.concat(g.away);
-  const text = '次に寮に来る予定がまだの人：' + none.join('、') + '\n決まったらアプリの「次の予定を入れる」からお願いします';
-  try { await navigator.clipboard.writeText(text); toast('コピーしました'); } catch (e) { toast('コピーできませんでした', true); }
+  const g = todoGroups(), names = g.leaving.concat(g.away, g.none);
+  const text = '次に寮に来る予定がまだの人：' + names.join('、') + '\n決まったらアプリの「次の予定を入れる」からお願いします';
+  try { await navigator.clipboard.writeText(text); toast('コピーしました'); }
+  catch (e) {   // LINE の中のブラウザなどで自動コピーできないときは、文章を出して長押しでコピーしてもらう
+    const box = document.getElementById('copy-box');
+    box.hidden = false; box.value = text; box.rows = 3; box.focus(); box.select();
+    toast('自動コピーできませんでした。表示された文章を長押しでコピーしてください', true);
+  }
 }
 
 function toggleMenu(e) { e.stopPropagation(); menuOpen = !menuOpen; renderLogin(); }
