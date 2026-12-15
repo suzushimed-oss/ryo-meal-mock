@@ -228,8 +228,7 @@
   .plan .pi + .pi { border-top: 1px solid var(--line-soft); padding-top: 6px; margin-top: 4px; }
   .plan .pi small { font-size: 11px; color: var(--sub); }
   .toolbar .seg button { white-space: nowrap; padding: 7px 6px; }
-  .plan .pb { display: flex; gap: 6px; flex-shrink: 0; }
-  .plan .pb .del { color: var(--warn); }
+  .prow .del { color: var(--warn); }
   .nextbtn { border: none; background: transparent; color: var(--accent); font-size: 13px; padding: 6px 0 0; display: flex; align-items: center; gap: 3px; }
   .ask { margin-top: 8px; padding: 8px; background: var(--accent-weak); border-radius: 3px; font-size: 13.5px; }
   .ask .arow { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
@@ -1312,7 +1311,7 @@ function renderMain() {
     <div class="seg" style="width:250px">
       <button class="${view === 'week' ? 'on' : ''}" onclick="setView('week')">${icon('rows')}週</button>
       <button class="${view === 'month' ? 'on' : ''}" onclick="setView('month')">${icon('cal')}月</button>
-      <button class="${view === 'stay' ? 'on' : ''}" onclick="setView('stay')">${icon('users')}いる人</button>
+      <button class="${view === 'stay' ? 'on' : ''}" onclick="setView('stay')">${icon('users')}予定表</button>
     </div>`;
   const body = view === 'week' ? weekHtml() : view === 'month' ? monthHtml() : stayHtml();
   document.getElementById('main').innerHTML = `
@@ -1689,7 +1688,7 @@ function toast(msg, isErr) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
 }
 
-// ───────────────────────── 見本で足した部分：勤務の予定と、いる人の一覧 ─────────────────────────
+// ───────────────────────── 見本で足した部分：勤務の予定と、予定表 ─────────────────────────
 function plansOf(n) { return (state.plans && state.plans[n]) || []; }
 // その日、寮にいる理由（'勤務' / '前泊' / '後泊' / ''）
 function stayKind(n, date) {
@@ -1732,8 +1731,7 @@ function planLineHtml() {
   const lines = up.map(p => {
     const now = state.today >= stayFrom(p);
     return `<div class="pi"><div class="pl"><small>${now ? '今の勤務' : '次の勤務'}</small><br><b>${planText(p)}</b>${p.pre ? '<span class="pt">前泊</span>' : ''}${p.post ? '<span class="pt">後泊</span>' : ''}</div>
-      <div class="pb"><button class="btn plain small" onclick="editPlan(${ps.indexOf(p)})">変える</button>
-      <button class="btn plain small del" onclick="deletePlan(${ps.indexOf(p)})">削除</button></div></div>`;
+      <button class="btn plain small" onclick="editPlan(${ps.indexOf(p)})">変える</button></div>`;
   }).join('');
   const last = askNext(n);
   const ask = last ? `<div class="ask"><b>${md(stayTo(last))}に帰ったあと、次はいつ来ますか？</b>
@@ -1796,7 +1794,7 @@ function renderPlan() {
     ${rows}
     ${prev}
     <div class="prow">
-      ${planIdx >= 0 ? '<button class="btn plain" onclick="clearPlan()" style="margin-right:auto">この予定を消す</button>' : ''}
+      ${planIdx >= 0 ? '<button class="btn plain del" onclick="clearPlan()" style="margin-right:auto">' + icon('x') + '削除</button>' : ''}
       <button class="btn plain" onclick="closeDay()">やめる</button>
       <button class="btn" onclick="savePlanUI()" ${saving ? 'disabled' : ''}>${icon('check')}${saving ? '保存中…' : '保存する'}</button>
     </div>
@@ -1822,21 +1820,18 @@ async function savePlanUI(remove) {
     const parts = [];
     if (r.added) parts.push('食事 ' + r.added + '回を「食べる」に');
     if (r.removed) parts.push(r.removed + '回を取り消し');
-    toast('予定を保存しました' + (parts.length ? '。' + parts.join('、') : '') + (r.skipped ? '（締切済みの週は変えていません）' : ''));
+    toast((remove ? '予定を削除しました' : '予定を保存しました') + (parts.length ? '。' + parts.join('、') : '') + (r.skipped ? '（締切済みの週は変えていません）' : ''));
   } catch (e) { toast(e.message, true); }
   finally { saving = false; render(); }
 }
-function clearPlan() { savePlanUI(true); }
-// 一覧の「削除」：確かめてから、その回を消す（食べる予定も取り消す）
-function deletePlan(i) {
-  if (pendingCount() > 0) return toast('未確定の食事の変更があります。先に「確定する」か「元に戻す」を押してください', true);
-  const p = plansOf(who())[i];
+// 「変える」の画面の「削除」：確かめてから、その回を消す（食べる予定も取り消す）
+function clearPlan() {
+  const p = plansOf(who())[planIdx];
   if (!p || !confirm(planText(p) + ' の勤務を削除します。この回の食事の申告も取り消されます（締切済みの週は変わりません）。よろしいですか？')) return;
-  planIdx = i; planDraft = [Object.assign({}, p)];
   savePlanUI(true);
 }
 
-// いる人の一覧：横に日付、縦に人。勤務は塗りつぶし、前泊・後泊は薄い色
+// 予定表：横に日付、縦に人。勤務は塗りつぶし、前泊・後泊は薄い色
 function stayHtml() {
   const days = state.weeks.flatMap(w => w.days).filter(d => d.date >= state.today);
   // 並び順：今日いる人が先（帰る日が近い順）、そのあとは次に来る日が近い順。同じなら名簿順
