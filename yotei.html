@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<title>寮ごはん申告 見本（予定の入力）</title>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 書体：どの端末でも読みやすい BIZ UDPゴシック（Googleフォント）。読めない環境ではメイリオ等で表示 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+  /* 紙の申込表のような、線で区切った落ち着いた画面。色はすべてここで定義 */
+  :root {
+    --bg: #f4f5f3; --paper: #ffffff; --ink: #1b1d1c; --sub: #5d6461; --line: #c9cfcc; --line-soft: #e3e7e5;
+    --head: #eceeed; --accent: #1f5a47; --accent-ink: #ffffff; --accent-weak: #e3efe9;
+    --lock: #8a918e; --warn: #9a4a00; --warn-weak: #fbf0e4; --sun: #b3261e; --sat: #1d4f91;
+    --err: #b3261e; --shade: rgba(20, 24, 22, .45);
+    --font: "BIZ UDPGothic", "Meiryo", "メイリオ", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #141716; --paper: #1c201f; --ink: #e8ecea; --sub: #a3aba7; --line: #3a423f; --line-soft: #2b3230;
+    --head: #242a28; --accent: #5fb592; --accent-ink: #0f1a16; --accent-weak: #1e3229;
+    --lock: #7d8682; --warn: #f0b070; --warn-weak: #33271a; --sun: #ff8a80; --sat: #8ab4f8; --err: #ff8a80;
+    --shade: rgba(0, 0, 0, .6); color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --bg: #141716; --paper: #1c201f; --ink: #e8ecea; --sub: #a3aba7; --line: #3a423f; --line-soft: #2b3230;
+    --head: #242a28; --accent: #5fb592; --accent-ink: #0f1a16; --accent-weak: #1e3229;
+    --lock: #7d8682; --warn: #f0b070; --warn-weak: #33271a; --sun: #ff8a80; --sat: #8ab4f8; --err: #ff8a80;
+    --shade: rgba(0, 0, 0, .6); color-scheme: dark; }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
+    font-size: 15px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 560px; margin: 0 auto; padding-block: 0 120px;
+    padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .ico { width: 18px; height: 18px; flex: 0 0 auto; stroke: currentColor; fill: none; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+  header { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; border-bottom: 2px solid var(--ink); margin-bottom: 12px; }
+  header h1 { font-size: 19px; margin: 0; font-weight: 700; letter-spacing: .04em; }
+  header .ico { width: 24px; height: 24px; }
+
+  section.box { background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 12px; margin-bottom: 12px; }
+  label { font-size: 13px; color: var(--sub); display: block; margin-bottom: 3px; }
+  select, input[type=password], input[type=text], input[type=search] {
+    width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 3px;
+    background: var(--paper); color: var(--ink); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 124px; gap: 8px; }
+  .field { margin-bottom: 8px; }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--accent);
+    border-radius: 3px; padding: 9px 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .btn.plain { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 400; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:focus-visible, .wk:focus-visible, .cell:focus-visible, .seg button:focus-visible, .daybtn:focus-visible,
+  .mday:focus-visible, .sug button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--sub); margin: 2px 0 10px; }
+  .hint { font-size: 12px; color: var(--sub); margin: 8px 0 0; }
+
+  /* 切り替えボタン（ログイン／登録、週／月） */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--paper); }
+  .seg button { border: none; background: var(--paper); padding: 7px 10px; font-size: 14px; color: var(--sub);
+    display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--head); color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
+  .login-seg { margin-bottom: 12px; }
+  .me { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .me .who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .me b { font-size: 16px; }
+  .tag { font-size: 12px; border: 1px solid var(--warn); color: var(--warn); padding: 0 6px; border-radius: 2px; }
+
+  /* 名前の検索候補 */
+  .proxy { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+  .proxy .row { display: flex; gap: 8px; align-items: center; }
+  .proxy .namebox { flex: 1; }
+  .proxy.other .namebox input { border-color: var(--warn); background: var(--warn-weak); color: var(--warn); }
+  .for { color: var(--warn); }
+  .namebox { position: relative; }
+  .namebox .ico.lead { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--sub); pointer-events: none; }
+  .namebox input { padding-left: 34px; }
+  .namebox.picked input { border-color: var(--accent); background: var(--accent-weak); font-weight: 700; }
+  .sug { position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 6; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 264px; overflow-y: auto; }
+  .sug button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; border: none;
+    border-bottom: 1px solid var(--line-soft); background: transparent; padding: 10px 12px; text-align: left; font-size: 16px; }
+  .sug button:last-child { border-bottom: none; }
+  .sug button small { color: var(--sub); font-size: 12px; }
+  .sug button mark { background: transparent; color: var(--accent); font-weight: 700; }
+  .sug .none { padding: 10px 12px; font-size: 13px; color: var(--sub); }
+
+  .pinbox { position: relative; }
+  .pinbox input { padding-right: 40px; letter-spacing: .12em; }
+  .eye { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 38px; border: none; background: transparent;
+    color: var(--sub); display: flex; align-items: center; justify-content: center; }
+
+  /* 表示切替と週タブ */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .toolbar .title { font-size: 13px; color: var(--sub); }
+  .weeks { display: flex; overflow-x: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); margin-bottom: 10px; }
+  .wk { flex: 1 0 auto; min-width: 128px; border: none; border-right: 1px solid var(--line-soft); background: transparent;
+    padding: 7px 10px; text-align: left; font-size: 14px; }
+  .wk:last-child { border-right: none; }
+  .wk small { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--sub); font-weight: 400; }
+  .wk small .ico { width: 12px; height: 12px; vertical-align: 0; }
+  .wk.on { background: var(--accent-weak); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 700; }
+
+  .notice { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 8px 10px; margin-bottom: 10px;
+    border-left: 3px solid var(--accent); background: var(--paper); }
+  .notice.lock { border-left-color: var(--lock); color: var(--sub); }
+  .notice.admin { border-left-color: var(--warn); background: var(--warn-weak); color: var(--warn); }
+  .notice .ico { margin-top: 2px; }
+
+  /* 週表示の表 */
+  table.week { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--paper); border: 1px solid var(--line); }
+  .week th { background: var(--head); font-size: 13px; font-weight: 700; padding: 6px 4px; border: 1px solid var(--line); }
+  .week th:first-child { width: 92px; }
+  .week td { border: 1px solid var(--line); padding: 0; vertical-align: stretch; height: 1px; }
+  .daybtn { width: 100%; height: 100%; min-height: 52px; border: none; background: transparent; padding: 6px 6px; text-align: left;
+    display: flex; flex-direction: column; justify-content: center; font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .daybtn small { display: flex; align-items: center; gap: 2px; font-weight: 400; font-size: 11px; color: var(--sub); }
+  .daybtn small .ico { width: 12px; height: 12px; vertical-align: 0; }
+  .daybtn.sun { color: var(--sun); } .daybtn.sat { color: var(--sat); }
+  .daybtn .today { color: var(--accent); font-weight: 700; }
+  tr.past .daybtn, tr.past .cell { color: var(--lock); }
+  .cell { width: 100%; height: 100%; min-height: 52px; border: none; background: transparent; padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .cell .state { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+  .cell .state .ico { width: 16px; height: 16px; }
+  .cell .count { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--sub); white-space: nowrap; }
+  .cell .count b { font-size: 19px; color: var(--ink); }
+  .cell.mine { background: var(--accent); color: var(--accent-ink); }
+  .cell.mine .count, .cell.mine .count b { color: var(--accent-ink); }
+  .cell.draft { outline: 2px dashed var(--warn); outline-offset: -4px; }
+  .cell.draft .state { color: var(--warn); }
+  .cell.mine.draft { background: var(--accent-weak); color: var(--ink); }
+  .cell.mine.draft .count, .cell.mine.draft .count b { color: var(--ink); }
+  .cell.editable:not(.mine):not(.draft) .state { color: var(--accent); }
+  .cell:disabled { cursor: default; }
+
+  /* 月表示のカレンダー（1行＝申告の1週間） */
+  .cal { background: var(--paper); border: 1px solid var(--line); }
+  .cal .dows, .cal .row { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal .dows div { background: var(--head); text-align: center; font-size: 12px; font-weight: 700; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .cal .wkhead { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--sub); padding: 4px 6px;
+    background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-soft); }
+  .cal .wkhead .ico { width: 12px; height: 12px; vertical-align: 0; }
+  .cal .wkhead.open { color: var(--accent); font-weight: 700; }
+  .mday { border: none; border-right: 1px solid var(--line-soft); background: transparent; padding: 4px 3px 5px; min-height: 66px;
+    display: flex; flex-direction: column; gap: 2px; text-align: left; font-variant-numeric: tabular-nums; min-width: 0; }
+  .mday:last-child { border-right: none; }
+  .mday .d { font-size: 12px; font-weight: 700; }
+  .mday.sun .d { color: var(--sun); } .mday.sat .d { color: var(--sat); }
+  .mday.today .d { color: var(--accent-ink); background: var(--accent); border-radius: 2px; padding: 0 3px; align-self: flex-start; }
+  .mday.past { color: var(--lock); }
+  .mday .m { display: flex; justify-content: space-between; font-size: 11px; line-height: 1.5; padding: 0 3px; border-radius: 2px; }
+  .mday .m.mine { background: var(--accent); color: var(--accent-ink); }
+  .mday .m.draft { outline: 1px dashed var(--warn); }
+  .mday .m.mine.draft { background: var(--accent-weak); color: var(--ink); }
+
+  .bulk { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .bulk .btn.on { background: var(--accent-weak); border-color: var(--accent); font-weight: 700; }
+  .tools { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+  #copy-box { width: 100%; margin-top: 8px; font: inherit; font-size: 13px; padding: 8px; border: 1px solid var(--line);
+    border-radius: 3px; background: var(--paper); color: var(--ink); }
+
+  /* 日付の詳細パネル（下から出る） */
+  #sheet { position: fixed; inset: 0; z-index: 8; background: var(--shade); display: flex; align-items: flex-end; justify-content: center; }
+  #sheet .panel { width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto; background: var(--paper);
+    border-top: 2px solid var(--ink); padding: 12px max(14px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  #sheet .ph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  #sheet .ph h2 { font-size: 18px; margin: 0; }
+  #sheet .ph button { border: none; background: transparent; padding: 6px; color: var(--sub); }
+  #sheet .status { font-size: 12px; color: var(--sub); display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+  #sheet .status .ico { width: 13px; height: 13px; vertical-align: 0; }
+  .meal { border: 1px solid var(--line); border-radius: 3px; margin-bottom: 10px; }
+  .meal .mh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--head); border-bottom: 1px solid var(--line); }
+  .meal .mh b { font-size: 16px; }
+  .meal .mh span { font-size: 13px; color: var(--sub); }
+  .meal .names { padding: 8px 10px; font-size: 14px; line-height: 1.9; }
+  .meal .names .nm { display: inline-block; margin-right: 12px; white-space: nowrap; }
+  .meal .names .nm.me { font-weight: 700; color: var(--accent); }
+  .meal .names .empty { color: var(--sub); font-size: 13px; }
+  .toggle { min-width: 112px; }
+  .toggle.on { background: var(--accent); color: var(--accent-ink); }
+  .toggle.off { background: var(--paper); color: var(--accent); }
+  .toggle.draft { border-style: dashed; border-color: var(--warn); }
+
+  /* 未確定の変更があるときだけ出る確定バー */
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 2px solid var(--warn); z-index: 9;
+    padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  #bar .in { max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  #bar .msg { flex: 1; min-width: 0; font-size: 14px; color: var(--warn); font-weight: 700; }
+  #bar .msg small { display: block; font-weight: 400; font-size: 12px; color: var(--sub); }
+
+  #toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); padding: 9px 14px; border-radius: 3px; font-size: 14px; max-width: 92%; z-index: 10; }
+  #toast.err { background: var(--err); color: #fff; }
+  .loading { text-align: center; color: var(--sub); padding: 40px 0; }
+
+  /* ── 見本で足した部分 ── */
+  header { position: relative; }
+  .me-slot { margin-left: auto; }
+  .mebtn { display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--paper); border-radius: 3px;
+    padding: 4px 8px; font-size: 13px; }
+  .mebtn .tag { font-size: 11px; }
+  .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 7; width: min(330px, 92vw); background: var(--paper);
+    border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 8px 22px rgba(0,0,0,.16); padding: 10px; }
+  .menu .proxy { margin-top: 0; padding-top: 0; border-top: none; margin-bottom: 10px; }
+  .menu .mrow { display: flex; gap: 8px; justify-content: flex-end; }
+  .strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 7px 10px;
+    margin-bottom: 10px; background: var(--warn-weak); color: var(--warn); border-left: 3px solid var(--warn); }
+  .plan { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 10px; margin-bottom: 10px; font-size: 14px; }
+  .plan .pl { flex: 1; min-width: 0; }
+  .plan .pt { font-size: 11px; border: 1px solid var(--accent); color: var(--accent); border-radius: 2px; padding: 0 4px; margin-left: 5px; }
+  .plan.empty { border-color: var(--accent); background: var(--accent-weak); }
+  .plan.empty span { flex: 1; font-weight: 700; }
+  .plan.list { align-items: flex-start; }
+  .plan.list > .ico { margin-top: 4px; }
+  .plan .pls { flex: 1; min-width: 0; }
+  .plan .pi { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .plan .pi + .pi { border-top: 1px solid var(--line-soft); padding-top: 6px; margin-top: 4px; }
+  .plan .pi small { font-size: 11px; color: var(--sub); }
+  .nextbtn { border: none; background: transparent; color: var(--accent); font-size: 13px; padding: 6px 0 0; display: flex; align-items: center; gap: 3px; }
+  .ask { margin-top: 8px; padding: 8px; background: var(--accent-weak); border-radius: 3px; font-size: 13.5px; }
+  .ask .arow { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .todo .tg { font-size: 12px; margin-top: 6px; }
+  .daybtn .sk { font-size: 10.5px; border-radius: 2px; padding: 0 4px; background: var(--accent-weak); color: var(--accent); font-weight: 700; }
+  /* 予定の入力パネル */
+  .period { border: 1px solid var(--line); border-radius: 3px; padding: 10px; margin-bottom: 10px; }
+  .period .pr { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 6px; align-items: end; }
+  .period input[type=date] { width: 100%; font: inherit; font-size: 16px; padding: 7px 6px; border: 1px solid var(--line);
+    border-radius: 3px; background: var(--paper); color: var(--ink); }
+  .period .pr > div { min-width: 0; }
+  .period input[type=date] { font-size: 15px; padding: 7px 4px; min-width: 0; }
+  .period .tilde { padding-bottom: 9px; color: var(--sub); }
+  .period .rm { border: none; background: transparent; color: var(--sub); padding: 8px 2px; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 3px; padding: 8px 6px; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.35; }
+  .chip small { font-size: 11px; color: var(--sub); }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .chip.on small { color: var(--accent-ink); }
+  .addp { width: 100%; margin-bottom: 10px; }
+  .preview { font-size: 13px; background: var(--head); border-radius: 3px; padding: 8px 10px; margin-bottom: 10px; }
+  .preview b { font-size: 15px; }
+  .preview .sub { color: var(--sub); font-size: 12px; margin-top: 4px; }
+  .prow { display: flex; gap: 8px; justify-content: flex-end; }
+  /* 滞在の一覧 */
+  .legend { display: flex; gap: 12px; font-size: 12px; color: var(--sub); margin-bottom: 6px; align-items: center; }
+  .legend i { display: inline-block; width: 14px; height: 10px; vertical-align: -1px; margin-right: 3px; border-radius: 1px; }
+  .stay-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--paper); }
+  table.stay { border-collapse: separate; border-spacing: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .stay th, .stay td { border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); padding: 0; text-align: center;
+    min-width: 30px; height: 26px; }
+  .stay th { background: var(--head); font-weight: 700; line-height: 1.15; padding: 3px 0; font-size: 11px; }
+  .stay th.sun { color: var(--sun); } .stay th.sat { color: var(--sat); }
+  .stay th.today { box-shadow: inset 0 -3px 0 var(--accent); }
+  .stay .wed { border-left: 2px solid var(--line); }
+  .stay .nm { position: sticky; left: 0; z-index: 1; background: var(--paper); text-align: left; padding: 0 6px; min-width: 86px;
+    max-width: 86px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--line); }
+  .stay th.nm { background: var(--head); }
+  .stay tr.mine .nm { font-weight: 700; color: var(--accent); }
+  .stay td.w { background: var(--accent); }
+  .stay td.p { background: var(--accent-weak); color: var(--accent); font-size: 10px; font-weight: 700; }
+  .stay tfoot td { background: var(--head); font-weight: 700; font-size: 12px; border-top: 1px solid var(--line); }
+  .stay tfoot .nm { background: var(--head); font-size: 11px; }
+  .todo { font-size: 13px; padding: 8px 10px; margin-bottom: 10px; background: var(--warn-weak); color: var(--warn); border-left: 3px solid var(--warn); }
+  .todo .names { color: var(--ink); margin: 4px 0 6px; line-height: 1.8; }
+  .todo .names span { display: inline-block; margin-right: 10px; }
+  .demo-banner { background: #fff6d8; color: #5a4300; font-size: 12.5px; line-height: 1.6; border-bottom: 1px solid #e6d39a; }
+  .demo-in { max-width: 560px; margin: 0 auto; padding: 8px 14px; }
+  .demo-in .dbtns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+  .demo-in button { font-size: 12px; padding: 3px 8px; border: 1px solid #c9b06a; background: #fff; border-radius: 3px; color: #5a4300; }
+</style>
+</head>
+<body>
+<div class="demo-banner"><div class="demo-in">
+<b>見本です</b>。本物のアプリにはつながっていません（再読み込みで元に戻ります）。名前と人数は架空です。
+<div class="dbtns">
+  <button onclick="demoAs('')">ログイン前</button>
+  <button onclick="demoAs(ROSTER[3].name)">寮生（予定なし）</button>
+  <button onclick="demoAs(ROSTER[2].name)">寮生（年末年始に帰る）</button>
+  <button onclick="demoAs(ROSTER[1].name)">寮生（もうすぐ帰る）</button>
+  <button onclick="demoAs(ROSTER[0].name)">担当者</button>
+</div></div></div>
+<script>
+/**
+ * 寮ごはん申告アプリ（Google Apps Script）
+ *
+ * 仕組み
+ *   - 寮生はログイン不要。LINEに貼ったURLを開き、名前を選んで4桁PINで本人確認する。
+ *     名簿にない人は、画面から自分で名前とPINを登録できる。
+ *   - 「食べる」枠だけを記録する（オプトイン）。記録がない枠＝食べない。
+ *   - 枠をタップしただけでは保存されない。「確定する」を押したときにまとめて保存する。
+ *   - 1週間は水曜〜翌週火曜。締切（既定：開始日前日の火曜 17:00）を過ぎた週は、寮生は変更できない。
+ *     名簿の「担当者」列にチェックがある人は、自分のPINで入ると担当者になり、締切後も誰の分でも変更できる。
+ *
+ * データは次のシートに保存される。
+ *   名簿 : 名前 / ふりがな（名前検索用）/ 在籍（在寮・一時不在・退寮のプルダウン。退寮の人は画面に出ない）/ PIN / 担当者（チェックボックス）
+ *          列は見出しの名前で探すので、順番を入れ替えても動く
+ *   申告 : 日付 / 食事 / 名前 / 更新日時 / 更新者   ← 「食べる」1件につき1行
+ *   設定 : 締切_何日前 / 締切_時刻 / 表示週数 / 週の開始曜日 / 変更記録_保存日数
+ *   集計 : 印刷用の食数表（日付ごとの朝・夕の人数）。確定のたびに自動で作り直す。手で書き込んでも消える
+ *   変更記録 : 誰が・いつ・どの枠を「食べる」にした／取り消したか、名簿に登録したか。1件1行で追記していく
+ *              対象日（登録の行は日時）から「変更記録_保存日数」（既定7日）を過ぎた行は、確定のたびに消す
+ */
+
+// データを保存するスプレッドシートのID（URLの /d/ と /edit の間の文字列）
+const SPREADSHEET_ID = ''; // 見本なので空
+const TZ = 'Asia/Tokyo';
+const SHEET_ROSTER = '名簿';
+const SHEET_ENTRIES = '申告';
+const SHEET_SETTINGS = '設定';
+const MEALS = ['朝', '夕'];
+const DOW_JA = ['日', '月', '火', '水', '木', '金', '土'];
+const STATUSES = ['在寮', '一時不在', '退寮']; // 名簿の在籍プルダウンの選択肢
+const SHEET_SUMMARY = '集計';
+const SHEET_LOG = '変更記録';
+const LOG_HEADERS = ['日時', '名前', '対象日', '食事', '内容', '操作した人'];
+
+// ───────────────────────────── 画面の配信 ─────────────────────────────
+
+/** WebアプリのURLを開いたときに呼ばれ、Index.html を返す */
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('寮ごはん申告')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+// ───────────────────────────── 初期設定 ─────────────────────────────
+
+/**
+ * 手動で実行する。何度実行してもよい。
+ *   - シートがなければ作る（すでにある中身は消さない）
+ *   - 名簿の在籍列にプルダウン（在寮／一時不在／退寮）を付ける
+ *   - 古い形式の「○」は「在寮」、空欄は「退寮」に置き換える
+ *   - 名簿の列を「名前／ふりがな／在籍／PIN」の順に並べ直す
+ */
+function setup() {
+  const ss = ss_();
+
+  // 名簿シート
+  let sh = ss.getSheetByName(SHEET_ROSTER) || ss.insertSheet(SHEET_ROSTER);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 3, 4).setNumberFormat('@').setValues([
+      ROSTER_HEADERS,
+      ['山田太郎', 'やまだたろう', '在寮', '1234'],
+      ['佐藤花子', 'さとうはなこ', '在寮', '0420'],
+    ]);
+    sh.setFrozenRows(1);
+  }
+  arrangeRoster_(sh);
+
+  // 申告シート：日付が自動で日付型に変換されないようテキスト書式に
+  sh = ss.getSheetByName(SHEET_ENTRIES) || ss.insertSheet(SHEET_ENTRIES);
+  if (sh.getLastRow() === 0) {
+    sh.getRange('A:E').setNumberFormat('@');
+    sh.appendRow(['日付', '食事', '名前', '更新日時', '更新者']);
+    sh.setFrozenRows(1);
+  }
+
+  // 設定シート
+  sh = ss.getSheetByName(SHEET_SETTINGS) || ss.insertSheet(SHEET_SETTINGS);
+  if (sh.getLastRow() === 0) {
+    sh.getRange('A:C').setNumberFormat('@');
+    sh.getRange(1, 1, 5, 3).setValues([
+      ['項目', '値', '説明'],
+      ['締切_何日前', '1', '対象週の開始日の何日前が締切か（1＝前日）'],
+      ['締切_時刻', '17:00', '締切の時刻（24時間表記）'],
+      ['表示週数', '5', '今週を含めて何週分を画面に出すか'],
+      ['週の開始曜日', '水', '1週間の始まりの曜日（この曜日から6日後までが1週間）'],
+    ]);
+    sh.setFrozenRows(1);
+  } else if (!findSettingRow_(sh, '週の開始曜日')) {
+    // 旧版（月曜始まり・前週月曜21時締切）からの移行：水曜始まり・前日火曜17時締切にする
+    setSetting_(sh, '締切_何日前', '1', '対象週の開始日の何日前が締切か（1＝前日）');
+    setSetting_(sh, '締切_時刻', '17:00', '締切の時刻（24時間表記）');
+    setSetting_(sh, '表示週数', '5', '今週を含めて何週分を画面に出すか');
+    setSetting_(sh, '週の開始曜日', '水', '1週間の始まりの曜日（この曜日から6日後までが1週間）');
+  }
+
+  if (!findSettingRow_(sh, '変更記録_保存日数')) {
+    setSetting_(sh, '変更記録_保存日数', '7', '変更記録は、対象日からこの日数を過ぎたら消す');
+  }
+
+  // 管理者PINは使わなくなった（担当者は名簿の「担当者」列で決める）ので、行があれば消す
+  const adminRow = findSettingRow_(sh, '管理者PIN');
+  if (adminRow) sh.deleteRow(adminRow);
+
+  logSheet_(ss);       // 変更記録シート（なければ作る）
+  updateSummary();     // 集計シートを作り直す
+}
+
+/**
+ * 名簿にない名前の申告をすべて消す。手で実行する（お試しで入れた人を名簿から行ごと消したあとなど）。
+ * 消した分は変更記録に残し、集計も作り直す。退寮にしただけの人は名簿に残っているので消えない。
+ */
+function removeUnlistedEntries() {
+  const ss = ss_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const listed = {};
+    readRoster_().forEach(function (r) { listed[r.name] = true; });
+    const sh = ss.getSheetByName(SHEET_ENTRIES);
+    const rows = sh.getDataRange().getValues().slice(1);
+    const now = nowStr_();
+    const del = [], log = [];
+    rows.forEach(function (r, i) {
+      const name = String(r[2]).trim();
+      if (name === '' || listed[name]) return;
+      const date = normDate_(r[0]);
+      del.push(i);
+      log.push([now, name, date + ' ' + DOW_JA[dow_(date)], String(r[1]), '削除（名簿にない名前）', 'スクリプト']);
+    });
+    del.reverse().forEach(function (i) { sh.deleteRow(i + 2); });
+    appendLog_(ss, log);
+    SpreadsheetApp.flush();
+    console.log('消した申告：' + del.length + '件 ' + JSON.stringify(log.map(function (x) { return x[1] + ' ' + x[2] + ' ' + x[3]; })));
+  } finally {
+    lock.releaseLock();
+  }
+  updateSummary();
+}
+
+/** 集計シートを今の申告から作り直す。手で実行してもよい（申告シートを直接いじったあとなど） */
+function updateSummary() {
+  const ss = ss_();
+  writeSummary_(ss, readSettings_(), readEntries_(), nowStr_());
+}
+
+/** 設定シートで項目名が一致する行番号（なければ 0） */
+function findSettingRow_(sh, key) {
+  const vals = sh.getDataRange().getValues();
+  for (let i = 1; i < vals.length; i++) if (String(vals[i][0]).trim() === key) return i + 1;
+  return 0;
+}
+
+/** 設定シートの項目を書き換える（なければ末尾に足す） */
+function setSetting_(sh, key, value, note) {
+  const row = findSettingRow_(sh, key) || sh.getLastRow() + 1;
+  const rng = sh.getRange(row, 1, 1, 3);
+  rng.setNumberFormat('@');
+  rng.setValues([[key, value, note]]);
+}
+
+const ROSTER_HEADERS = ['名前', 'ふりがな', '在籍', 'PIN（4桁）', '担当者']; // 名簿の列の並び（左から）
+
+/** 見出し行から各列の位置（0始まり、なければ -1）を探す。PINは「PIN」で始まる見出しならよい */
+function rosterCols_(head) {
+  const h = head.map(function (x) { return String(x).trim(); });
+  return {
+    name: h.indexOf('名前'),
+    kana: h.indexOf('ふりがな'),
+    status: h.indexOf('在籍'),
+    pin: h.findIndex(function (x) { return x.indexOf('PIN') === 0; }),
+    admin: h.indexOf('担当者'),
+  };
+}
+
+/**
+ * 名簿の列を ROSTER_HEADERS の順に並べ直し、PIN列は文字列（先頭0を守る）、在籍列はプルダウンにする。
+ * 知らない見出しの列があれば、右側にそのまま残す。○→在寮、空欄→退寮 の置き換えもここで行う。
+ */
+function arrangeRoster_(sh) {
+  const lastRow = Math.max(sh.getLastRow(), 1);
+  const lastCol = Math.max(sh.getLastColumn(), ROSTER_HEADERS.length);
+  const rng = sh.getRange(1, 1, lastRow, lastCol);
+  const vals = rng.getValues();
+  const c = rosterCols_(vals[0]);
+  const src = [c.name, c.kana, c.status, c.pin, c.admin];
+  const extras = [];
+  vals[0].forEach(function (h, i) { if (String(h).trim() !== '' && src.indexOf(i) < 0) extras.push(i); });
+
+  const out = vals.map(function (r, i) {
+    if (i === 0) return ROSTER_HEADERS.concat(extras.map(function (j) { return r[j]; }));
+    const name = c.name >= 0 ? String(r[c.name]).trim() : '';
+    let status = c.status >= 0 ? String(r[c.status]).trim() : '';
+    if (name !== '') {
+      if (status === '○' || status === '〇' || status.toLowerCase() === 'o') status = '在寮';
+      else if (status === '') status = '退寮';
+    }
+    const row = [
+      name,
+      c.kana >= 0 ? String(r[c.kana]).trim() : '',
+      status,
+      c.pin >= 0 && String(r[c.pin]).trim() !== '' ? normPin_(r[c.pin]) : '',
+      name !== '' ? isAdminFlag_(c.admin >= 0 ? r[c.admin] : '') : '',
+    ];
+    return row.concat(extras.map(function (j) { return r[j]; }));
+  });
+  const width = out[0].length;
+  rng.clearDataValidations();
+  rng.clearContent();
+  const dst = sh.getRange(1, 1, out.length, width);
+  dst.setNumberFormat('@');
+  sh.getRange(1, 5, out.length, 1).setNumberFormat('General'); // 担当者列はチェックボックス（TRUE/FALSE）なので文字列にしない
+  dst.setValues(out);
+  sh.getRange(2, 5, Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+  // 在籍列（3列目の2行目以降）にプルダウンを付ける
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build();
+  sh.getRange(2, 3, Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+  sh.setFrozenRows(1);
+}
+
+// ───────────────────────────── 画面から呼ばれる関数 ─────────────────────────────
+
+/** 画面表示に必要なデータ一式を返す（PINは絶対に含めない） */
+function getState() {
+  const st = readSettings_();
+  const roster = readRoster_();
+  const entries = readEntries_();
+  return buildState_(st, roster, entries, nowStr_());
+}
+
+/** 名前とPINを確認する。成功時は管理者かどうかを返す */
+function login(name, pin) {
+  const auth = auth_(name, pin);
+  return { name: name, isAdmin: auth.isAdmin };
+}
+
+/**
+ * 名簿にない人が自分で登録する。登録後すぐに申告できる（在籍＝在寮）。
+ * 同じ名前（空白の有無は無視）がすでにあれば断る。
+ */
+function register(name, kana, pin) {
+  const n = normName_(name);
+  const k = toHiragana_(normName_(kana));
+  const p = String(pin === null || pin === undefined ? '' : pin).trim();
+  const err = validateRegistration_(n, k, p);
+  if (err) throw new Error(err);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const exists = readRoster_().some(function (r) { return sameName_(r.name, n); });
+    if (exists) throw new Error('その名前はすでに登録されています。PINを忘れた場合は担当者にLINEしてください');
+    const sh = ss_().getSheetByName(SHEET_ROSTER);
+    const width = Math.max(sh.getLastColumn(), 4);
+    const c = rosterCols_(sh.getRange(1, 1, 1, width).getValues()[0]);
+    if (c.name < 0 || c.pin < 0 || c.status < 0) throw new Error('名簿シートの見出し（名前・在籍・PIN）が見つかりません');
+    // getLastRow() は担当者列のチェックボックス（FALSE）も数えるので使わない。名前が入っている最後の行の次に書く
+    const at = nextRosterRow_(sh.getRange(1, c.name + 1, sh.getMaxRows(), 1).getValues());
+    if (at > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
+    const put = function (col, v) {
+      if (col >= 0) sh.getRange(at, col + 1).setNumberFormat('@').setValue(v); // 文字列にしてPINの先頭の0を守る
+    };
+    put(c.name, n); put(c.kana, k); put(c.status, '在寮'); put(c.pin, p);
+    if (c.admin >= 0) sh.getRange(at, c.admin + 1).setNumberFormat('General').setValue(false);
+    appendLog_(ss_(), [[nowStr_(), n, '', '', '名簿に登録', '本人']]);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { name: n, isAdmin: false };
+}
+
+/**
+ * 「確定する」で呼ばれる。changes = [{date, meal, eat}, ...] をまとめて保存する。
+ * name/pin はログインしている人。target は申告を変更する相手（省略時は本人）。他人の分は担当者だけが変更できる。
+ * 寮生の場合、締切済みの枠が1つでも含まれていたら何も保存せずエラーにする。
+ * 成功したら最新の画面データを返す（他の人の更新も反映される）。
+ */
+function saveMeals(name, pin, changes, target) {
+  const auth = auth_(name, pin);
+  const who = target ? String(target) : name;            // 申告を変更する相手
+  if (who !== name) {
+    if (!auth.isAdmin) throw new Error('他の人の分は変更できません');
+    if (!readRoster_().some(function (r) { return r.name === who; })) throw new Error('名簿にない名前です：' + who);
+  }
+  const by = who === name ? '本人' : '担当者：' + name; // 記録に残す「操作した人」
+  if (!Array.isArray(changes) || changes.length === 0) throw new Error('変更がありません');
+  if (changes.length > 200) throw new Error('一度に保存できる変更が多すぎます');
+
+  const st = readSettings_();
+  const now = nowStr_();
+  changes.forEach(function (c) {
+    if (MEALS.indexOf(c.meal) < 0) throw new Error('食事の種類が不正です');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date)) throw new Error('日付が不正です');
+    if (!auth.isAdmin && isLocked_(c.date, st, now)) {
+      throw new Error(labelOf_(c.date) + ' の週は締切を過ぎています。画面を更新してください（変更は担当者にLINE）');
+    }
+  });
+
+  // 同時に何人も確定したときにデータが壊れないよう、1人ずつ順番に処理する
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = ss_().getSheetByName(SHEET_ENTRIES);
+    const rows = sh.getDataRange().getValues().slice(1).map(function (r) {
+      return { date: normDate_(r[0]), meal: String(r[1]), name: String(r[2]) };
+    });
+    const plan = planChanges_(rows, who, changes);
+    // 下の行から消さないと、行番号がずれて別の行を消してしまう（+2 は見出し行と1始まりの分）
+    plan.deleteIdx.sort(function (a, b) { return b - a; }).forEach(function (i) { sh.deleteRow(i + 2); });
+    if (plan.add.length > 0) {
+      const out = plan.add.map(function (a) { return [a.date, a.meal, who, now, by]; });
+      const rng = sh.getRange(sh.getLastRow() + 1, 1, out.length, 5);
+      rng.setNumberFormat('@');
+      rng.setValues(out);
+    }
+    // 変更記録に追記（実際に変わった枠だけ）
+    const ss = ss_();
+    appendLog_(ss, logRows_(plan, who, now, by));
+    try { pruneLog_(ss, now.slice(0, 10), st.logDays); } catch (e) { console.error('変更記録の整理に失敗: ' + e); }
+    SpreadsheetApp.flush();
+    // 集計シートを作り直す。失敗しても申告の保存は成功扱いにする
+    try { writeSummary_(ss, st, readEntries_(), now); } catch (e) { console.error('集計の更新に失敗: ' + e); }
+  } finally {
+    lock.releaseLock();
+  }
+  return getState();
+}
+
+// ───────────────────────────── 集計・変更記録 ─────────────────────────────
+
+/** 変更記録シートを返す（なければ見出しとフィルタ付きで作る） */
+function logSheet_(ss) {
+  let sh = ss.getSheetByName(SHEET_LOG);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_LOG);
+    sh.getRange('A:F').setNumberFormat('@');
+    sh.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.setColumnWidth(1, 130); sh.setColumnWidth(3, 120);
+    // 見出しの ▼ から名前や対象日で絞り込めるようにする
+    sh.getRange(1, 1, sh.getMaxRows(), LOG_HEADERS.length).createFilter();
+  }
+  return sh;
+}
+
+/** 変更記録に行を追記する。フィルタの範囲から外れないよう、行が足りなければ範囲の内側に行を足す */
+function appendLog_(ss, rows) {
+  if (!rows || rows.length === 0) return;
+  const sh = logSheet_(ss);
+  const last = sh.getLastRow();
+  if (sh.getMaxRows() - last < rows.length + 1) sh.insertRowsBefore(sh.getMaxRows(), rows.length + 500);
+  const rng = sh.getRange(last + 1, 1, rows.length, LOG_HEADERS.length);
+  rng.setNumberFormat('@');
+  rng.setValues(rows);
+}
+
+/**
+ * 変更記録から古い行を消す。残す行だけを上に詰めて書き直す（行は消さないのでフィルタの範囲は変わらない）
+ */
+function pruneLog_(ss, today, days) {
+  const sh = logSheet_(ss);
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const rng = sh.getRange(2, 1, last - 1, LOG_HEADERS.length);
+  const vals = rng.getValues();
+  const keep = keepLogRows_(vals, addDays_(today, -days));
+  if (keep.length === vals.length) return;
+  rng.clearContent();
+  if (keep.length > 0) sh.getRange(2, 1, keep.length, LOG_HEADERS.length).setValues(keep);
+}
+
+/** 集計シートを作り直す（印刷用。1週間ごとに 日付／朝／夕 の表と合計） */
+function writeSummary_(ss, st, entries, now) {
+  const sum = buildSummary_(st, entries, now);
+  const sh = ss.getSheetByName(SHEET_SUMMARY) || ss.insertSheet(SHEET_SUMMARY);
+  sh.clear();
+  const rng = sh.getRange(1, 1, sum.rows.length, 3);
+  sh.getRange(1, 1, sum.rows.length, 1).setNumberFormat('@'); // 「12/3(水)」が日付に化けないように
+  rng.setValues(sum.rows);
+  rng.setFontSize(12).setVerticalAlignment('middle');
+  sh.getRange(1, 1).setFontSize(16).setFontWeight('bold');
+  sh.getRange(2, 1).setFontColor('#666666').setFontSize(10);
+  sh.getRange(1, 2, sum.rows.length, 2).setHorizontalAlignment('center');
+  sum.blocks.forEach(function (b) {
+    sh.getRange(b.title, 1, 1, 3).merge().setFontWeight('bold').setHorizontalAlignment('left');
+    sh.getRange(b.head, 1, 1, 3).setFontWeight('bold').setBackground('#e8ece9');
+    sh.getRange(b.total, 1, 1, 3).setFontWeight('bold').setBackground('#f3f5f4');
+    sh.getRange(b.head, 1, b.total - b.head + 1, 3).setBorder(true, true, true, true, true, true);
+    sh.getRange(b.head + 1, 2, b.total - b.head, 2).setFontSize(14);
+  });
+  sh.setColumnWidth(1, 220); sh.setColumnWidth(2, 100); sh.setColumnWidth(3, 100); // 週見出しが切れない幅
+  sh.setRowHeights(1, sum.rows.length, 26);
+}
+
+// ───────────────────────────── シートの読み込み ─────────────────────────────
+
+function readSettings_() {
+  const sh = ss_().getSheetByName(SHEET_SETTINGS);
+  const map = {};
+  sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    let v = r[1];
+    if (v instanceof Date) v = Utilities.formatDate(v, TZ, 'HH:mm'); // 時刻が日付型になっていた場合
+    map[String(r[0]).trim()] = String(v).trim();
+  });
+  return normSettings_(map);
+}
+
+function readRoster_() {
+  const sh = ss_().getSheetByName(SHEET_ROSTER);
+  const vals = sh.getDataRange().getValues();
+  const c = rosterCols_(vals[0]);
+  const at = function (r, i) { return i >= 0 ? r[i] : ''; };
+  return vals.slice(1)
+    .filter(function (r) { return String(at(r, c.name)).trim() !== ''; })
+    .map(function (r) {
+      return { name: String(at(r, c.name)).trim(), pin: normPin_(at(r, c.pin)), active: isActiveStatus_(at(r, c.status)),
+               kana: toHiragana_(normName_(at(r, c.kana))), admin: isAdminFlag_(at(r, c.admin)) };
+    });
+}
+
+function readEntries_() {
+  const sh = ss_().getSheetByName(SHEET_ENTRIES);
+  return sh.getDataRange().getValues().slice(1).map(function (r) {
+    return { date: normDate_(r[0]), meal: String(r[1]), name: String(r[2]) };
+  });
+}
+
+/** 名前とPINの照合。名簿の「担当者」にチェックがある人は isAdmin = true */
+function auth_(name, pin) {
+  const p = normPin_(pin);
+  if (p === '') throw new Error('PINを入力してください');
+  const person = readRoster_().filter(function (r) { return r.name === name; })[0];
+  if (!person) throw new Error('名簿にない名前です');
+  if (!person.active) throw new Error('退寮扱いになっています。担当者にLINEしてください');
+  if (person.pin !== '' && p === person.pin) return { isAdmin: !!person.admin };
+  throw new Error('PINが違います');
+}
+
+/** 保存先スプレッドシート（スプシに紐づいたスクリプトならそれ、単独のスクリプトならIDで開く） */
+function ss_() {
+  return SpreadsheetApp.getActive() || SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
+// ───────────────────────────── 純粋な計算（Nodeでもテスト可能） ─────────────────────────────
+
+/** 在籍欄の値から「画面に名前を出すか」を決める（○は旧形式の在寮扱い） */
+function isActiveStatus_(v) {
+  const s = String(v === null || v === undefined ? '' : v).trim();
+  return s === '在寮' || s === '一時不在' || s === '○' || s === '〇';
+}
+
+/** 名前の列（1行目は見出し）から、次に登録を書く行番号（1始まり）を返す */
+function nextRosterRow_(nameCol) {
+  for (let i = nameCol.length - 1; i >= 1; i--) {
+    if (String(nameCol[i][0]).trim() !== '') return i + 2;
+  }
+  return 2;
+}
+
+/** 名前の前後の空白を除き、連続する空白（全角含む）を1つの半角空白にそろえる */
+function normName_(v) {
+  return String(v === null || v === undefined ? '' : v).replace(/[\s　]+/g, ' ').trim();
+}
+
+/** 空白の有無を無視して同じ名前か（「山田 太郎」と「山田太郎」は同じ扱い） */
+function sameName_(a, b) {
+  return String(a).replace(/[\s　]/g, '') === String(b).replace(/[\s　]/g, '');
+}
+
+/** 登録内容のチェック。問題があればメッセージ、なければ空文字 */
+function validateRegistration_(name, kana, pin) {
+  if (name === '') return '名前を入力してください';
+  if (name.length > 20) return '名前は20文字以内にしてください';
+  if (/[<>]/.test(name)) return '名前に < > は使えません';
+  if (kana === '') return 'ふりがなを入力してください';
+  if (!/^[\u3041-\u3096\u30fc ]+$/.test(kana)) return 'ふりがなは ひらがな で入力してください';
+  if (!/^\d{4}$/.test(pin)) return 'PINは数字4桁にしてください';
+  return '';
+}
+
+/**
+ * 今のシートの行と変更内容から、消す行（rowsの添字）と足す行を決める。
+ * 同じ枠が changes に2回あれば後のほうを優先する。
+ */
+function planChanges_(rows, name, changes) {
+  const want = {};
+  changes.forEach(function (c) { want[c.date + '|' + c.meal] = !!c.eat; });
+  const have = {};
+  const deleteIdx = [];
+  const removed = [], removedSet = {};   // 取り消した枠（変更記録用）
+  rows.forEach(function (r, i) {
+    if (r.name !== name) return;
+    const key = r.date + '|' + r.meal;
+    if (!(key in want)) return;
+    if (!want[key] || have[key]) deleteIdx.push(i); // 食べない → 消す / 同じ枠の重複行 → 消す
+    if (!want[key] && !removedSet[key]) { removedSet[key] = true; removed.push({ date: r.date, meal: r.meal }); }
+    if (want[key]) have[key] = true;
+  });
+  const add = [];
+  Object.keys(want).forEach(function (key) {
+    if (want[key] && !have[key]) {
+      const p = key.split('|');
+      add.push({ date: p[0], meal: p[1] });
+    }
+  });
+  return { deleteIdx: deleteIdx, add: add, removed: removed };
+}
+
+
+function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+/** 'yyyy-MM-dd' に n 日足す（タイムゾーンの影響を受けないようUTCで計算） */
+function addDays_(s, n) {
+  const p = s.split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+  return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());
+}
+
+/** 曜日（0=日 … 6=土） */
+function dow_(s) {
+  const p = s.split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+}
+
+/** カタカナをひらがなにそろえる（検索用） */
+function toHiragana_(s) {
+  return String(s).replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+}
+
+/** その日を含む週の開始日（startDow：0=日 … 3=水 … 6=土） */
+function weekStartOf_(s, startDow) {
+  return addDays_(s, -((dow_(s) - startDow + 7) % 7));
+}
+
+/** その日を含む週の月曜日 */
+function mondayOf_(s) {
+  const w = dow_(s);
+  return addDays_(s, w === 0 ? -6 : 1 - w);
+}
+
+/** '12/7(月)' の形式 */
+function labelOf_(s) {
+  const p = s.split('-').map(Number);
+  return p[1] + '/' + p[2] + '(' + DOW_JA[dow_(s)] + ')';
+}
+
+/** 対象週（開始日 weekStart）の締切 'yyyy-MM-dd HH:mm' */
+function deadlineOf_(weekStart, st) {
+  return addDays_(weekStart, -st.daysBefore) + ' ' + st.time;
+}
+
+/** その日付の週がすでに締切済みか（文字列どうしの大小比較で判定できる形式にしてある） */
+function isLocked_(date, st, now) {
+  return now >= deadlineOf_(weekStartOf_(date, st.startDow), st);
+}
+
+function normPin_(v) {
+  let s = String(v === null || v === undefined ? '' : v).trim();
+  if (/^\d{1,3}$/.test(s)) s = ('0000' + s).slice(-4); // 先頭の0が消えて '420' になった場合の救済
+  return s;
+}
+
+function normDate_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  return String(v).trim();
+}
+
+function normSettings_(map) {
+  let time = map['締切_時刻'] || '17:00';
+  const m = /^(\d{1,2}):(\d{2})$/.exec(time);
+  time = m ? pad2_(Number(m[1])) + ':' + m[2] : '17:00';
+  const daysBefore = parseInt(map['締切_何日前'], 10);
+  const weeks = parseInt(map['表示週数'], 10);
+  const logDays = parseInt(map['変更記録_保存日数'], 10);
+  // 週の開始曜日は「水」「水曜」「3」のどれで書いてもよい
+  const sd = String(map['週の開始曜日'] || '水').trim();
+  let startDow = DOW_JA.indexOf(sd.charAt(0));
+  if (startDow < 0 && /^[0-6]$/.test(sd)) startDow = Number(sd);
+  if (startDow < 0) startDow = 3;
+  return {
+    daysBefore: isNaN(daysBefore) ? 1 : daysBefore,
+    time: time,
+    weeks: isNaN(weeks) || weeks < 1 ? 5 : Math.min(weeks, 8),
+    startDow: startDow,
+    logDays: isNaN(logDays) || logDays < 1 ? 7 : logDays,
+  };
+}
+
+/** 名簿の「担当者」列の値が「担当者である」を表すか（チェックボックスの TRUE のほか、○ や「はい」も可） */
+function isAdminFlag_(v) {
+  if (v === true) return true;
+  const t = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+  return ['true', '○', '〇', 'はい', 'yes', '1'].indexOf(t) >= 0;
+}
+
+/**
+ * 変更記録の行のうち残すものを返す。基準日は対象日（C列）、なければ日時（A列）の日付。
+ * 基準日が cutoff（'yyyy-MM-dd'）より前の行は消す。日付が読めない行は残す。
+ */
+function keepLogRows_(rows, cutoff) {
+  return rows.filter(function (r) {
+    const d = String(r[2] || r[0] || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+    return d >= cutoff;
+  });
+}
+
+/** 変更記録に書く行を作る。plan は planChanges_ の結果、who は「操作した人」欄の文字 */
+function logRows_(plan, name, now, who) {
+  const rows = [];
+  plan.add.forEach(function (a) { rows.push([now, name, a.date + ' ' + DOW_JA[dow_(a.date)], a.meal, '食べる', who]); });
+  plan.removed.forEach(function (a) { rows.push([now, name, a.date + ' ' + DOW_JA[dow_(a.date)], a.meal, '取り消し', who]); });
+  rows.sort(function (x, y) { return x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : (x[3] === '朝' ? -1 : 1); });
+  return rows;
+}
+
+/**
+ * 集計シートの中身を作る。rows は3列の2次元配列、blocks は週ごとの行番号（1始まり）
+ * 表示週数ぶん（今週から）を並べる。
+ */
+function buildSummary_(st, entries, now) {
+  const weeks = buildState_(st, [], entries, now).weeks;
+  const rows = [['食数表', '', ''], ['更新 ' + now, '', '']];
+  const blocks = [];
+  weeks.forEach(function (w) {
+    rows.push(['', '', '']);
+    const title = rows.length + 1;
+    rows.push([w.label + '　' + (w.locked ? '締切済み' : '受付中（' + w.deadlineLabel + ' 締切）'), '', '']);
+    const head = rows.length + 1;
+    rows.push(['日付'].concat(MEALS));
+    const total = MEALS.map(function () { return 0; });
+    w.days.forEach(function (d) {
+      rows.push([d.label].concat(MEALS.map(function (m, i) { total[i] += d.slots[m].length; return d.slots[m].length; })));
+    });
+    rows.push(['合計'].concat(total));
+    blocks.push({ title: title, head: head, total: rows.length });
+  });
+  return { rows: rows, blocks: blocks };
+}
+
+function nowStr_() {
+  return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+}
+
+/** 画面用データを組み立てる。名前は名簿の並び順にそろえる */
+function buildState_(st, roster, entries, now) {
+  const order = {};
+  roster.forEach(function (r, i) { order[r.name] = i; });
+
+  const firstStart = weekStartOf_(now.slice(0, 10), st.startDow);
+  const lastDay = addDays_(firstStart, st.weeks * 7 - 1);
+
+  // 日付|食事 → 名前の配列
+  const slotMap = {};
+  entries.forEach(function (e) {
+    if (e.date < firstStart || e.date > lastDay) return;
+    const key = e.date + '|' + e.meal;
+    (slotMap[key] = slotMap[key] || []).push(e.name);
+  });
+
+  const weeks = [];
+  for (let w = 0; w < st.weeks; w++) {
+    const start = addDays_(firstStart, w * 7);
+    const deadline = deadlineOf_(start, st);
+    const days = [];
+    for (let d = 0; d < 7; d++) {
+      const date = addDays_(start, d);
+      const slots = {};
+      MEALS.forEach(function (meal) {
+        const names = (slotMap[date + '|' + meal] || []).slice();
+        names.sort(function (a, b) {
+          return (order[a] === undefined ? 1e9 : order[a]) - (order[b] === undefined ? 1e9 : order[b]);
+        });
+        slots[meal] = names;
+      });
+      days.push({ date: date, label: labelOf_(date), slots: slots });
+    }
+    weeks.push({
+      start: start,
+      label: labelOf_(start) + '〜' + labelOf_(addDays_(start, 6)),
+      deadline: deadline,
+      deadlineLabel: labelOf_(deadline.slice(0, 10)) + ' ' + deadline.slice(11),
+      locked: now >= deadline,
+      days: days,
+    });
+  }
+
+  return {
+    now: now,
+    today: now.slice(0, 10),
+    meals: MEALS,
+    names: roster.filter(function (r) { return r.active; }).map(function (r) { return r.name; }),
+    people: roster.filter(function (r) { return r.active; }).map(function (r) { return { name: r.name, kana: r.kana }; }),
+    dows: [0, 1, 2, 3, 4, 5, 6].map(function (i) { return DOW_JA[(st.startDow + i) % 7]; }),
+    weeks: weeks,
+  };
+}
+
+// Node でテストするときだけ関数を外に出す（GAS上では module が無いので何もしない）
+if (typeof module !== 'undefined') {
+  module.exports = { nextRosterRow_, keepLogRows_, isAdminFlag_, logRows_, buildSummary_, rosterCols_, weekStartOf_, toHiragana_, isActiveStatus_, normName_, sameName_, validateRegistration_, planChanges_, addDays_, dow_, mondayOf_, labelOf_, deadlineOf_, isLocked_, normPin_, normSettings_, buildState_ };
+}
+
+/**
+ * 勤務の予定から「食べる」にする枠を決める。
+ * 前泊あり：初日の前日の夕食から／なし：初日の朝食から。後泊あり：最終日の翌日の朝食まで／なし：最終日の夕食まで
+ */
+function planSlots_(periods) {
+  const s = {};
+  (periods || []).forEach(function (p) {
+    if (p.pre) s[addDays_(p.start, -1) + '|夕'] = true;
+    for (let d = p.start; d <= p.end; d = addDays_(d, 1)) { s[d + '|朝'] = true; s[d + '|夕'] = true; }
+    if (p.post) s[addDays_(p.end, 1) + '|朝'] = true;
+  });
+  return s;
+}
+
+// ── 見本用の仮サーバー（本物のGoogleには接続しない。データはこの画面の中だけ） ──
+const NOW = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16);
+const MOCK_ST = normSettings_({ '締切_何日前': '1', '締切_時刻': '17:00', '表示週数': '5', '週の開始曜日': '水' });
+const W0 = weekStartOf_(NOW.slice(0, 10), MOCK_ST.startDow);
+const FAMS = [['山田','やまだ'],['佐藤','さとう'],['鈴木','すずき'],['高橋','たかはし'],['田中','たなか'],['伊藤','いとう'],['渡辺','わたなべ'],['中村','なかむら'],['小林','こばやし'],['加藤','かとう'],
+  ['吉田','よしだ'],['山本','やまもと'],['松本','まつもと'],['井上','いのうえ'],['木村','きむら'],['林','はやし'],['清水','しみず'],['山崎','やまざき'],['森','もり'],['池田','いけだ']];
+const GIVS = [['太郎','たろう'],['花子','はなこ'],['一郎','いちろう'],['健','けん'],['美咲','みさき'],['翔太','しょうた'],['陽菜','ひな'],['大輝','だいき'],['葵','あおい'],['蓮','れん'],
+  ['結衣','ゆい'],['悠斗','ゆうと'],['さくら','さくら'],['颯','はやて'],['凛','りん'],['陸','りく'],['芽依','めい'],['湊','みなと'],['楓','かえで'],['樹','いつき']];
+const ROSTER = [];
+for (let i = 0; i < 40; i++) {
+  const f = FAMS[i % 20], g = GIVS[(i * 7 + Math.floor(i / 20) * 3) % 20];
+  ROSTER.push({ name: f[0] + ' ' + g[0], kana: f[1] + ' ' + g[1], pin: String(1000 + i), active: true });
+}
+ROSTER[0].admin = true;                       // 山田 太郎 は担当者
+let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+const PLANS = {};
+ROSTER.forEach((p, i) => {
+  if (i % 4 === 3) return;                    // 4人に1人はまだ予定を入れていない
+  const s = addDays_(W0, Math.floor(rnd() * 26) - 3);
+  const e = addDays_(s, 3 + Math.floor(rnd() * 12));
+  PLANS[p.name] = [{ start: s, end: e, pre: rnd() < 0.5, post: rnd() < 0.4 }];
+  // 3人に1人は、いったん帰ってまた来る（年末年始など）。次の回まで入れてある
+  if (rnd() < 0.35) { const s2 = addDays_(e, 4 + Math.floor(rnd() * 5));
+    PLANS[p.name].push({ start: s2, end: addDays_(s2, 5 + Math.floor(rnd() * 10)), pre: rnd() < 0.5, post: false }); }
+});
+const TODAY = NOW.slice(0, 10);
+PLANS[ROSTER[0].name] = [{ start: addDays_(W0, 3), end: addDays_(W0, 26), pre: true, post: false }];
+// 年末年始に帰る人：12月の回と1月の回
+PLANS[ROSTER[2].name] = [{ start: addDays_(TODAY, -3), end: addDays_(TODAY, 13), pre: true, post: false },
+                         { start: addDays_(TODAY, 19), end: addDays_(TODAY, 32), pre: true, post: true }];
+// もうすぐ帰る人：2日後に帰り、次の予定はまだ
+PLANS[ROSTER[1].name] = [{ start: addDays_(TODAY, -6), end: addDays_(TODAY, 1), pre: false, post: true }];
+// 前に来ていたが、今はいなくて次の予定もない人
+PLANS[ROSTER[7].name] = [{ start: addDays_(TODAY, -12), end: addDays_(TODAY, -4), pre: false, post: false }];
+const ENTRIES = [];
+Object.keys(PLANS).forEach(n => Object.keys(planSlots_(PLANS[n])).forEach(k => {
+  if (rnd() < 0.08) return;                   // ときどき外で食べる
+  const [date, meal] = k.split('|'); ENTRIES.push({ date, meal, name: n });
+}));
+const MOCK = { roster: ROSTER, entries: ENTRIES, st: MOCK_ST, plans: PLANS };
+
+function mAuth(name, pin) {
+  const r = MOCK.roster.find(x => x.name === name);
+  if (!r) throw new Error('名簿にない名前です');
+  if (normPin_(pin) === r.pin) return { isAdmin: !!r.admin };
+  throw new Error('PINが違います');
+}
+function mApply(who, changes) {
+  const plan = planChanges_(MOCK.entries, who, changes);
+  const del = new Set(plan.deleteIdx);
+  MOCK.entries = MOCK.entries.filter((e, i) => !del.has(i)).concat(plan.add.map(x => ({ date: x.date, meal: x.meal, name: who })));
+  return plan;
+}
+const server = {
+  getState: () => Object.assign(buildState_(MOCK.st, MOCK.roster, MOCK.entries, NOW), { plans: JSON.parse(JSON.stringify(MOCK.plans)) }),
+  login: (n, p) => ({ name: n, isAdmin: mAuth(n, p).isAdmin }),
+  register: (name, kana, pin) => {
+    const n = normName_(name), k = toHiragana_(normName_(kana)), p = String(pin).trim();
+    const err = validateRegistration_(n, k, p); if (err) throw new Error(err);
+    if (MOCK.roster.some(r => sameName_(r.name, n))) throw new Error('その名前はすでに登録されています');
+    MOCK.roster.push({ name: n, kana: k, pin: p, active: true }); return { name: n, isAdmin: false };
+  },
+  saveMeals: (n, p, changes, target) => {
+    const a = mAuth(n, p); const who = target || n;
+    if (who !== n && !a.isAdmin) throw new Error('他の人の分は変更できません');
+    changes.forEach(c => { if (!a.isAdmin && isLocked_(c.date, MOCK.st, NOW)) throw new Error(labelOf_(c.date) + ' の週は締切を過ぎています'); });
+    mApply(who, changes);
+    return server.getState();
+  },
+  // 勤務の予定を保存し、増えた日の食事を「食べる」に、減った日の食事を取り消す（締切済みの週は変えない）
+  savePlan: (n, p, periods, target) => {
+    const a = mAuth(n, p); const who = target || n;
+    if (who !== n && !a.isAdmin) throw new Error('他の人の分は変更できません');
+    periods.forEach(x => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(x.start) || !/^\d{4}-\d{2}-\d{2}$/.test(x.end)) throw new Error('勤務の初日と最終日を入れてください');
+      if (x.end < x.start) throw new Error('最終日が初日より前になっています');
+    });
+    const before = planSlots_(MOCK.plans[who] || []), after = planSlots_(periods);
+    const today = NOW.slice(0, 10), changes = []; let skipped = 0;
+    new Set(Object.keys(before).concat(Object.keys(after))).forEach(k => {
+      if (!!before[k] === !!after[k]) return;
+      const date = k.split('|')[0];
+      if (date < today) return;
+      if (!a.isAdmin && isLocked_(date, MOCK.st, NOW)) { skipped++; return; }
+      changes.push({ date, meal: k.split('|')[1], eat: !!after[k] });
+    });
+    if (periods.length) MOCK.plans[who] = periods; else delete MOCK.plans[who];
+    const plan = mApply(who, changes);
+    return { state: server.getState(), added: plan.add.length, removed: plan.removed.length, skipped };
+  },
+};
+function makeRunner() {
+  let ok = () => {}, ng = () => {};
+  const r = { withSuccessHandler(f) { ok = f; return p; }, withFailureHandler(f) { ng = f; return p; } };
+  const p = new Proxy(r, { get(t, k) { if (k in t) return t[k];
+    return (...a) => setTimeout(() => { try { ok(server[k](...a)); } catch (e) { ng(e); } }, 200); } });
+  return p;
+}
+window.google = { script: { get run() { return makeRunner(); } } };
+</script>
+<!-- 線画アイコン（絵文字は使わない） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0Z"/><path d="M8 20h8"/><path d="M9 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="1"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <svg class="ico"><use href="#i-bowl"/></svg>
+    <h1>寮ごはん申告</h1>
+    <div class="me-slot" id="me-slot"></div>
+  </header>
+  <div id="strip"></div>
+
+  <!-- 本人確認エリア：未ログインならフォーム、ログイン済みなら名前を表示 -->
+  <section class="box" id="login-card"></section>
+
+  <div id="main"><div class="loading">読み込み中…</div></div>
+</div>
+<div id="sheet" hidden onclick="if (event.target === this) closeDay()"></div>
+<div id="bar" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+// ───────────────────────── 状態 ─────────────────────────
+let state = null;        // サーバーから受け取った表示データ（確定済みの内容）
+let me = null;           // { name, pin, isAdmin } ログイン中の人
+let target = '';         // 担当者が他の人の分を入力しているときの相手の名前（空なら本人）
+let weekIdx = 0;         // 週表示で選んでいる週
+let view = 'week';       // 'week'（週）/ 'month'（月）
+let pending = {};        // 未確定の変更 { '2026-12-03|朝': true(食べる) / false(食べない) }
+let loginMode = 'login'; // 'login'（名前で入る）/ 'register'（はじめて登録）
+let picked = '';         // 検索候補から選んだ名前
+let pinShown = false;    // PIN欄を数字で表示しているか
+let openDate = '';       // 詳細パネルで開いている日付
+let saving = false;      // 確定の通信中
+let menuOpen = false;    // 右上の名前メニューを開いているか
+let planDraft = null;    // 予定の入力パネルで編集中の内容
+
+// ───────────────────────── サーバー呼び出し ─────────────────────────
+function call(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))[fn](...args);
+  });
+}
+
+// ───────────────────────── 起動 ─────────────────────────
+async function init() {
+  try {
+    state = await call('getState');
+    const firstOpen = state.weeks.findIndex(w => !w.locked);   // 受付中の最初の週を初期表示に
+    weekIdx = firstOpen >= 0 ? firstOpen : 0;
+    view = 'week';
+    const saved = store.get('ryoMealMe');
+    if (saved && state.names.includes(saved.name)) {
+      try {
+        const r = await call('login', saved.name, saved.pin);
+        me = { name: saved.name, pin: saved.pin, isAdmin: r.isAdmin };
+      } catch (e) { store.del('ryoMealMe'); }
+    }
+    render();
+  } catch (e) {
+    document.getElementById('main').innerHTML = '<section class="box">読み込みに失敗しました：' + esc(e.message) + '</section>';
+  }
+}
+
+// ───────────────────────── 計算の小物 ─────────────────────────
+function icon(id) { return `<svg class="ico"><use href="#i-${id}"/></svg>`; }
+function pendingCount() { return Object.keys(pending).length; }
+function findDay(date) {
+  for (const w of state.weeks) { const d = w.days.find(x => x.date === date); if (d) return { w, d }; }
+  return null;
+}
+function canEdit(w) { return !!me && (!w.locked || me.isAdmin); }
+// 申告を表示・変更する相手（担当者が他の人を選んでいればその人、普段は本人）
+function who() { return target || (me ? me.name : ''); }
+// 未確定の変更を反映した、その枠の名前一覧
+function namesFor(date, meal, serverNames) {
+  const key = date + '|' + meal;
+  if (!me || !(key in pending)) return serverNames;
+  const without = serverNames.filter(n => n !== who());
+  return pending[key] ? without.concat(who()) : without;
+}
+function dowOf(date) { return new Date(date + 'T00:00:00').getDay(); }
+function md(date) { const p = date.split('-'); return Number(p[1]) + '/' + Number(p[2]); }
+// 検索用：ひらがな化・空白除去
+function normQ(s) {
+  return String(s).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s　]/g, '').toLowerCase();
+}
+
+// ───────────────────────── 描画 ─────────────────────────
+function render() { renderLogin(); renderMain(); renderBar(); if (openDate) renderDay(); else if (planDraft) renderPlan(); }
+
+function renderLogin() {
+  const el = document.getElementById('login-card');
+  const slot = document.getElementById('me-slot');
+  document.getElementById('strip').innerHTML = me && target
+    ? `<div class="strip"><span><b>${esc(target)} さん</b>の分を入力中</span><button class="btn plain small" onclick="setTarget(me.name)">自分に戻す</button></div>` : '';
+  el.hidden = !!me;
+  if (me) {
+    slot.innerHTML = `<button class="mebtn" onclick="toggleMenu(event)">${icon('user')}${esc(me.name)} さん
+        ${me.isAdmin ? '<span class="tag">担当者</span>' : ''}</button>
+      ${menuOpen ? `<div class="menu" id="menu">${me.isAdmin ? proxyHtml() : ''}
+        <div class="mrow"><button class="btn plain small" onclick="logout()">別の人で入る</button></div></div>` : ''}`;
+    return;
+  }
+  slot.innerHTML = '';
+  const seg = `
+    <div class="seg login-seg">
+      <button class="${loginMode === 'login' ? 'on' : ''}" onclick="setMode('login')">名前で入る</button>
+      <button class="${loginMode === 'register' ? 'on' : ''}" onclick="setMode('register')">はじめて登録</button>
+    </div>`;
+  const pinType = pinShown ? 'text' : 'password';
+  if (loginMode === 'login') {
+    el.innerHTML = seg + `
+      <div class="grid2 field">
+        <div><label for="in-name">名前</label>
+          <div class="namebox ${picked ? 'picked' : ''}" id="namebox">
+            ${icon('search').replace('class="ico"', 'class="ico lead"')}
+            <input id="in-name" type="search" autocomplete="off" placeholder="名前 か ふりがな" value="${esc(picked)}"
+              oninput="onNameInput()" onfocus="onNameInput()" onkeydown="onNameKey(event)">
+            <div class="sug" id="sug" hidden></div>
+          </div></div>
+        <div><label for="in-pin">PIN（4桁）</label>
+          <div class="pinbox"><input id="in-pin" class="pin-input" type="${pinType}" inputmode="numeric" maxlength="8" autocomplete="off"
+            onkeydown="if (event.key === 'Enter') doLogin()">${eyeBtn()}</div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="in-remember" checked> この端末に記憶する</label>
+      <button class="btn wide" onclick="doLogin()">入る</button>`;
+  } else {
+    el.innerHTML = seg + `
+      <div class="grid2 field" style="grid-template-columns:1fr 1fr">
+        <div><label for="rg-name">名前</label>
+          <input id="rg-name" type="text" maxlength="20" autocomplete="off" placeholder="山田 太郎"></div>
+        <div><label for="rg-kana">ふりがな</label>
+          <input id="rg-kana" type="text" maxlength="30" autocomplete="off" placeholder="やまだ たろう"></div>
+      </div>
+      <div class="grid2 field" style="grid-template-columns:1fr 1fr">
+        <div><label for="rg-pin">PIN（数字4桁）</label>
+          <div class="pinbox"><input id="rg-pin" class="pin-input" type="${pinType}" inputmode="numeric" maxlength="4" autocomplete="off">${eyeBtn()}</div></div>
+        <div><label for="rg-pin2">PIN（もう一度）</label>
+          <div class="pinbox"><input id="rg-pin2" class="pin-input" type="${pinType}" inputmode="numeric" maxlength="4" autocomplete="off">${eyeBtn()}</div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="rg-remember" checked> この端末に記憶する</label>
+      <button class="btn wide" onclick="doRegister()">登録する</button>`;
+  }
+}
+
+// 担当者用：誰の分を入力するかを名前検索で選ぶ
+function proxyHtml() {
+  return `<div class="proxy ${target ? 'other' : ''}">
+      <label for="in-name">代わりに入力する人</label>
+      <div class="row">
+        <div class="namebox picked" id="namebox">
+          ${icon('search').replace('class="ico"', 'class="ico lead"')}
+          <input id="in-name" type="search" autocomplete="off" placeholder="名前 か ふりがな" value="${esc(who())}"
+            onfocus="this.select(); onNameInput()" oninput="onNameInput()" onkeydown="onNameKey(event)" onblur="this.value = who()">
+          <div class="sug" id="sug" hidden></div>
+        </div>
+        ${target ? '<button class="btn plain small" onclick="setTarget(me.name)">自分に戻す</button>' : ''}
+      </div>
+    </div>`;
+}
+function setTarget(name) {
+  if (pendingCount() > 0) { renderLogin(); return toast('未確定の変更があります。「確定する」か「元に戻す」を押してください', true); }
+  target = name === me.name ? '' : name;
+  menuOpen = false;
+  render();
+  toast(target ? target + ' さんの分を入力します' : '自分の分に戻しました');
+}
+
+function renderMain() {
+  const viewSeg = `
+    <div class="seg" style="width:180px">
+      <button class="${view === 'week' ? 'on' : ''}" onclick="setView('week')">${icon('rows')}週</button>
+      <button class="${view === 'stay' ? 'on' : ''}" onclick="setView('stay')">${icon('users')}いる人</button>
+    </div>`;
+  const body = view === 'week' ? weekHtml() : stayHtml();
+  document.getElementById('main').innerHTML = `
+    ${planLineHtml()}
+    <div class="toolbar"><span></span>${viewSeg}</div>
+    ${body}
+    <div class="tools">
+      <button class="btn plain small" onclick="refresh()">${icon('refresh')}最新に更新</button>
+      <button class="btn plain small" onclick="copySummary()">${icon('copy')}人数をコピー</button>
+    </div>
+    <textarea id="copy-box" readonly hidden></textarea>
+    <p class="hint">最終更新：${esc(state.now)}</p>`;
+  if (view === 'week') {
+    const at = document.querySelector('.wk.on'), tb = document.querySelector('.weeks');
+    if (at && tb) tb.scrollLeft = at.offsetLeft - tb.offsetLeft - 8;
+  }
+}
+
+function noticeHtml(w) {
+  if (w.locked && me && me.isAdmin) {
+    return `<div class="notice admin">${icon('alert')}<span>締切済み・担当者として変更できます</span></div>`;
+  }
+  return '';
+}
+
+// 週表示：1週間7日×朝夕。マスには人数と自分の状態だけを出す
+function weekHtml() {
+  const w = state.weeks[weekIdx];
+  const tabs = state.weeks.map((wk, i) => `
+    <button class="wk ${i === weekIdx ? 'on' : ''}" onclick="selectWeek(${i})">
+      ${esc(wk.label)}
+      <small>${wk.locked ? icon('lock') + '締切済' : icon('open') + esc(wk.deadlineLabel) + ' 締切'}</small>
+    </button>`).join('');
+  const editable = canEdit(w);
+  const rows = w.days.map(d => {
+    const dow = dowOf(d.date);
+    const cells = state.meals.map(meal => {
+      const key = d.date + '|' + meal;
+      const names = namesFor(d.date, meal, d.slots[meal]);
+      const mine = !!me && names.includes(who());
+      const draft = !!me && key in pending;
+      const cls = ['cell', mine ? 'mine' : '', draft ? 'draft' : '', editable ? 'editable' : ''].join(' ');
+      let st = '';
+      if (draft) st = pending[key] ? icon('plus') + '追加' : icon('minus') + '取消';
+      else if (mine) st = icon('check') + '食べる';
+      else if (editable) st = icon('plus');
+      return `<td><button class="${cls}" ${saving ? 'disabled' : ''} onclick="toggle('${d.date}','${meal}')"
+        aria-label="${esc(d.label)} ${meal} ${names.length}人">
+        <span class="state">${st}</span><span class="count"><b>${names.length}</b>人</span></button></td>`;
+    }).join('');
+    const isToday = d.date === state.today;
+    return `<tr class="${d.date < state.today ? 'past' : ''}">
+      <td><button class="daybtn ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}" onclick="openDay('${d.date}')">
+        <span>${esc(d.label)}</span><small>${isToday ? '<span class="today">今日</span>' : icon('users') + '名前'}${me && stayKind(who(), d.date) ? ' <span class="sk">' + stayKind(who(), d.date) + '</span>' : ''}</small></button></td>${cells}</tr>`;
+  }).join('');
+  return `
+    <div class="weeks">${tabs}</div>
+    ${noticeHtml(w)}
+    ${editable ? bulkHtml(w) : ''}
+    <table class="week">
+      <thead><tr><th>日付</th>${state.meals.map(m => `<th>${m}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// まとめて入力：「朝 毎日」「夕 毎日」（全部入っていれば全部外す）と「先週と同じ」
+function bulkHtml(w) {
+  const days = bulkDays(w);
+  const btn = meal => {
+    const on = days.length > 0 && days.every(d => shownState(d.date, meal));
+    return `<button class="btn plain small ${on ? 'on' : ''}" ${saving ? 'disabled' : ''} onclick="bulkMeal('${meal}')">${on ? icon('check') : icon('plus')}${meal} 毎日</button>`;
+  };
+  const prev = weekIdx > 0
+    ? `<button class="btn plain small" ${saving ? 'disabled' : ''} onclick="copyPrevWeek()">${icon('copy')}先週と同じ</button>` : '';
+  return `<div class="bulk">${state.meals.map(btn).join('')}${prev}</div>`;
+}
+
+// 月表示：1行＝申告の1週間（水〜火）。各日に朝・夕の人数、自分の分は塗りつぶし
+function monthHtml() {
+  const head = state.dows.map((d, i) => {
+    const real = (dowOf(state.weeks[0].days[i].date));
+    const c = real === 0 ? 'color:var(--sun)' : real === 6 ? 'color:var(--sat)' : '';
+    return `<div style="${c}">${d}</div>`;
+  }).join('');
+  const weeks = state.weeks.map(w => {
+    const wh = w.locked
+      ? `<div class="wkhead">${icon('lock')}${esc(w.label)}　締切済</div>`
+      : `<div class="wkhead open">${icon('open')}${esc(w.label)}　${esc(w.deadlineLabel)} 締切</div>`;
+    const days = w.days.map(d => {
+      const dow = dowOf(d.date);
+      const meals = state.meals.map(meal => {
+        const key = d.date + '|' + meal;
+        const names = namesFor(d.date, meal, d.slots[meal]);
+        const mine = !!me && names.includes(who());
+        const draft = !!me && key in pending;
+        return `<span class="m ${mine ? 'mine' : ''} ${draft ? 'draft' : ''}"><span>${meal}</span><span>${names.length}</span></span>`;
+      }).join('');
+      const cls = ['mday', dow === 0 ? 'sun' : dow === 6 ? 'sat' : '', d.date === state.today ? 'today' : '', d.date < state.today ? 'past' : ''].join(' ');
+      return `<button class="${cls}" onclick="openDay('${d.date}')"><span class="d">${md(d.date)}</span>${meals}</button>`;
+    }).join('');
+    return wh + `<div class="row">${days}</div>`;
+  }).join('');
+  return `<div class="cal"><div class="dows">${head}</div>${weeks}</div>`;
+}
+
+// 日付の詳細パネル：朝・夕それぞれの人数・名前と、自分の申告ボタン
+function renderDay() {
+  const sheet = document.getElementById('sheet');
+  const f = findDay(openDate);
+  if (!f) { closeDay(); return; }
+  const { w, d } = f;
+  const editable = canEdit(w);
+  const status = w.locked ? icon('lock') + '締切済' + (me && me.isAdmin ? '（担当者は変更可）' : '')
+                          : icon('open') + esc(w.deadlineLabel) + ' 締切';
+  const meals = state.meals.map(meal => {
+    const key = d.date + '|' + meal;
+    const names = namesFor(d.date, meal, d.slots[meal]);
+    const mine = !!me && names.includes(who());
+    const draft = !!me && key in pending;
+    let btn = '';
+    if (editable) {
+      const label = draft ? (pending[key] ? icon('plus') + '追加（未確定）' : icon('minus') + '取消（未確定）')
+                          : (mine ? icon('check') + '食べる' : icon('plus') + '食べる');
+      btn = `<button class="btn small toggle ${mine ? 'on' : 'off'} ${draft ? 'draft' : ''}" ${saving ? 'disabled' : ''}
+        onclick="toggle('${d.date}','${meal}')">${label}</button>`;
+    }
+    const list = names.length
+      ? names.map(n => `<span class="nm ${me && n === who() ? 'me' : ''}">${esc(n)}</span>`).join('')
+      : '<span class="empty">まだいません</span>';
+    return `<div class="meal">
+      <div class="mh"><div><b>${meal}</b>　<span>${names.length}人</span></div>${btn}</div>
+      <div class="names">${list}</div></div>`;
+  }).join('');
+  sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(d.label)}の詳細">
+    <div class="ph"><h2>${esc(d.label)}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
+    <div class="status">${status}${target ? '　<b class="for">' + esc(target) + ' さんの分を入力中</b>' : ''}</div>
+    ${meals}
+  </div>`;
+  sheet.hidden = false;
+}
+
+function renderBar() {
+  const bar = document.getElementById('bar');
+  const n = pendingCount();
+  bar.hidden = n === 0;
+  if (n === 0) return;
+  bar.innerHTML = `<div class="in">
+    <div class="msg">未確定 ${n}件</div>
+    <button class="btn plain small" onclick="discard()" ${saving ? 'disabled' : ''}>元に戻す</button>
+    <button class="btn" onclick="confirmSave()" ${saving ? 'disabled' : ''}>${icon('check')}${saving ? '保存中…' : '確定する'}</button>
+  </div>`;
+}
+
+// ───────────────────────── 名前の検索 ─────────────────────────
+// 入力した文字が「名前」か「ふりがな」の一部に含まれる人を候補に出す
+function onNameInput() {
+  const input = document.getElementById('in-name');
+  const sug = document.getElementById('sug');
+  const q = normQ(input.value);
+  if (!me && picked && input.value !== picked) { picked = ''; document.getElementById('namebox').classList.remove('picked'); }
+  if (q === '' || (!me && picked)) { sug.hidden = true; return; }
+  const hits = state.people.filter(p => normQ(p.name).includes(q) || normQ(p.kana || '').includes(q)).slice(0, 8);
+  sug.innerHTML = hits.length
+    ? hits.map((p, i) => `<button type="button" data-i="${i}" onmousedown="event.preventDefault()" onclick="pickName(this.dataset.name)" data-name="${esc(p.name)}">
+        <span>${hl(p.name, input.value)}</span><small>${esc(p.kana || '')}</small></button>`).join('')
+    : '<div class="none">見つかりません</div>';
+  sug.hidden = false;
+}
+function onNameKey(e) {
+  if (e.key === 'Enter') {
+    const first = document.querySelector('#sug button');
+    if (first) { e.preventDefault(); pickName(first.dataset.name); }
+  } else if (e.key === 'Escape') { document.getElementById('sug').hidden = true; }
+}
+function pickName(name) {
+  if (me) { document.activeElement.blur(); return setTarget(name); }   // 担当者が入力する人を選んだ
+  picked = name;
+  const input = document.getElementById('in-name');
+  input.value = name;
+  document.getElementById('sug').hidden = true;
+  document.getElementById('namebox').classList.add('picked');
+  document.getElementById('in-pin').focus();
+}
+// 一致した部分を強調（漢字で打ったときだけ）
+function hl(name, q) {
+  const t = String(q).trim();
+  const i = t ? name.indexOf(t) : -1;
+  if (i < 0) return esc(name);
+  return esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + t.length)) + '</mark>' + esc(name.slice(i + t.length));
+}
+// 候補の外を押したら閉じる
+document.addEventListener('click', e => {
+  const sug = document.getElementById('sug');
+  if (sug && !e.target.closest('#namebox')) sug.hidden = true;
+});
+
+// ───────────────────────── PIN欄の表示切替 ─────────────────────────
+function eyeBtn() {
+  const label = pinShown ? 'PINを隠す' : 'PINを表示';
+  return '<button type="button" class="eye" onclick="togglePin()" aria-pressed="' + pinShown + '" aria-label="' + label + '" title="' + label + '">'
+    + icon(pinShown ? 'eye-off' : 'eye') + '</button>';
+}
+function togglePin() {
+  pinShown = !pinShown;
+  document.querySelectorAll('.pin-input').forEach(i => { i.type = pinShown ? 'text' : 'password'; });
+  document.querySelectorAll('.eye').forEach(b => { b.outerHTML = eyeBtn(); });
+}
+
+// ───────────────────────── 操作 ─────────────────────────
+function selectWeek(i) { weekIdx = i; renderMain(); }
+function setView(v) { view = v; store.set('ryoMealView', v); renderMain(); }
+function setMode(m) { loginMode = m; renderLogin(); }
+function openDay(date) { openDate = date; renderDay(); }
+function closeDay() { openDate = ''; planDraft = null; document.getElementById('sheet').hidden = true; }
+
+async function doLogin() {
+  const typed = document.getElementById('in-name').value.trim();
+  // 候補から選んでいなくても、名前を正確に打っていればその人とみなす
+  let name = picked;
+  if (!name && typed) {
+    const exact = state.people.filter(p => normQ(p.name) === normQ(typed));
+    if (exact.length === 1) name = exact[0].name;
+  }
+  const pin = document.getElementById('in-pin').value.trim();
+  const remember = document.getElementById('in-remember').checked;
+  if (!name) return toast('名前を入力して、候補から選んでください', true);
+  if (!pin) return toast('PINを入力してください', true);
+  try {
+    const r = await call('login', name, pin);
+    me = { name, pin, isAdmin: r.isAdmin };
+    target = '';
+    if (remember) store.set('ryoMealMe', { name, pin });
+    picked = '';
+    render();
+    toast(name + (r.isAdmin ? ' さん（担当者）として入りました' : ' さんとして申告できます'));
+  } catch (e) { toast(e.message, true); }
+}
+
+async function doRegister() {
+  const name = document.getElementById('rg-name').value.trim();
+  const kana = document.getElementById('rg-kana').value.trim();
+  const pin = document.getElementById('rg-pin').value.trim();
+  const pin2 = document.getElementById('rg-pin2').value.trim();
+  const remember = document.getElementById('rg-remember').checked;
+  if (!name) return toast('名前を入力してください', true);
+  if (!kana) return toast('ふりがなを入力してください', true);
+  if (!/^\d{4}$/.test(pin)) return toast('PINは数字4桁にしてください', true);
+  if (pin !== pin2) return toast('2回入力したPINが一致しません', true);
+  try {
+    const r = await call('register', name, kana, pin);
+    me = { name: r.name, pin, isAdmin: false };
+    if (remember) store.set('ryoMealMe', { name: r.name, pin });
+    state = await call('getState');   // 名簿に自分が増えた状態を取り直す
+    loginMode = 'login';
+    render();
+    toast('登録しました。' + r.name + ' さんとして申告できます');
+  } catch (e) { toast(e.message, true); }
+}
+
+function logout() {
+  if (pendingCount() > 0) return toast('未確定の変更があります。「確定する」か「元に戻す」を押してください', true);
+  me = null; picked = ''; target = ''; menuOpen = false;
+  store.del('ryoMealMe');
+  render();
+}
+
+// 枠をタップ：画面上だけで切り替え、保存は「確定する」でまとめて行う
+function toggle(date, meal) {
+  const f = findDay(date);
+  if (!f) return;
+  if (!me) { closeDay(); toast('先に名前とPINを入力してください', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (!canEdit(f.w)) { toast('締切済みです。担当者にLINEで連絡してください', true); return; }
+  if (saving) return;
+  setState(date, meal, !shownState(date, meal));
+  renderMain(); renderBar(); if (openDate) renderDay();
+}
+
+// いま画面に出ている状態（未確定の変更を含む）
+function shownState(date, meal) {
+  const f = findDay(date), key = date + '|' + meal;
+  return key in pending ? pending[key] : f.d.slots[meal].includes(who());
+}
+// 画面上の状態を val にする。確定済みと同じに戻ったら未確定から外す
+function setState(date, meal, val) {
+  const f = findDay(date), key = date + '|' + meal;
+  if (val === f.d.slots[meal].includes(who())) delete pending[key];
+  else pending[key] = val;
+}
+// まとめて入力の対象日（過ぎた日は除く。担当者が締切済みの今週を開いたとき用）
+function bulkDays(w) { return w.days.filter(d => d.date >= state.today); }
+
+function bulkMeal(meal) {
+  const w = state.weeks[weekIdx];
+  if (!me || !canEdit(w) || saving) return;
+  const days = bulkDays(w);
+  const allOn = days.every(d => shownState(d.date, meal));
+  days.forEach(d => setState(d.date, meal, !allOn));
+  renderMain(); renderBar();
+}
+
+// 1つ前の週の自分の状態を、同じ曜日にそのまま写す
+function copyPrevWeek() {
+  const w = state.weeks[weekIdx], pw = state.weeks[weekIdx - 1];
+  if (!me || !pw || !canEdit(w) || saving) return;
+  const any = pw.days.some(d => state.meals.some(m => shownState(d.date, m)));
+  if (!any) return toast('先週の申告がありません', true);
+  w.days.forEach((d, i) => {
+    if (d.date < state.today) return;
+    state.meals.forEach(m => setState(d.date, m, shownState(pw.days[i].date, m)));
+  });
+  renderMain(); renderBar();
+}
+
+function discard() { pending = {}; render(); toast('変更を元に戻しました'); }
+
+async function confirmSave() {
+  const changes = Object.keys(pending).map(k => {
+    const [date, meal] = k.split('|');
+    return { date, meal, eat: pending[k] };
+  });
+  if (changes.length === 0) return;
+  saving = true; render();
+  try {
+    state = await call('saveMeals', me.name, me.pin, changes, who());
+    pending = {};
+    toast('保存しました（' + changes.length + '件）');
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    saving = false; render();
+  }
+}
+
+async function refresh() {
+  try { state = await call('getState'); render(); toast('最新の状態にしました'); }
+  catch (e) { toast(e.message, true); }
+}
+
+// 人数（確定済み）をLINEに貼りやすい文章にしてコピー（週表示なら選んだ週、月表示なら受付中の最初の週）
+async function copySummary() {
+  let w = state.weeks[weekIdx];
+  if (view === 'month') w = state.weeks.find(x => !x.locked) || state.weeks[0];
+  const lines = ['【食数】' + w.label];
+  w.days.forEach(d => lines.push(d.label + '  ' + state.meals.map(m => m + ' ' + d.slots[m].length).join(' / ')));
+  const text = lines.join('\n');
+  try { await navigator.clipboard.writeText(text); toast('コピーしました'); }
+  catch (e) {
+    const box = document.getElementById('copy-box');
+    box.hidden = false; box.value = text; box.rows = lines.length; box.focus(); box.select();
+    toast('自動コピーできませんでした。表示された文章を長押しでコピーしてください', true);
+  }
+}
+
+window.addEventListener('beforeunload', e => { if (pendingCount() > 0) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && openDate) closeDay(); });
+
+// ───────────────────────── 小物 ─────────────────────────
+// 端末への記憶。LINE内ブラウザ等で localStorage が使えなくてもアプリ自体は止めない
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+let toastTimer;
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = isErr ? 'err' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+}
+
+// ───────────────────────── 見本で足した部分：勤務の予定と、いる人の一覧 ─────────────────────────
+function plansOf(n) { return (state.plans && state.plans[n]) || []; }
+// その日、寮にいる理由（'勤務' / '前泊' / '後泊' / ''）
+function stayKind(n, date) {
+  const ps = plansOf(n);
+  if (ps.some(p => date >= p.start && date <= p.end)) return '勤務';
+  if (ps.some(p => p.pre && date === addDays_(p.start, -1))) return '前泊';
+  if (ps.some(p => p.post && date === addDays_(p.end, 1))) return '後泊';
+  return '';
+}
+function planText(p) { return `${labelOf_(p.start)}〜${labelOf_(p.end)}`; }
+
+// 寮にいる最初の日・最後の日（前泊・後泊を含む）
+function stayFrom(p) { return p.pre ? addDays_(p.start, -1) : p.start; }
+function stayTo(p) { return p.post ? addDays_(p.end, 1) : p.end; }
+// まだ終わっていない回（今いる回と、これから来る回）を早い順に
+function upcoming(n) { return plansOf(n).filter(p => stayTo(p) >= state.today).sort((a, b) => a.start < b.start ? -1 : 1); }
+function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+// 帰る日の3日前から、次の予定がなければ「次はいつ来ますか？」と聞く
+function askNext(n) {
+  const up = upcoming(n);
+  if (up.length !== 1) return null;
+  const last = up[0];
+  if (daysBetween(state.today, stayTo(last)) > 3) return null;
+  if (store.get('ryoNextLater|' + n + '|' + last.end)) return null;
+  return last;
+}
+
+// 画面の一番上：自分（代わりに入力中ならその人）の、今いる回と次に来る回
+function planLineHtml() {
+  if (!me) return '';
+  const n = who(), ps = plansOf(n), up = upcoming(n);
+  const whose = target ? `<b class="for">${esc(target)} さん</b>の` : '';
+  if (!up.length) {
+    const msg = ps.length ? whose + '次はいつ来ますか？' : whose + '勤務の予定がまだです';
+    return `<div class="plan empty">${icon('cal')}<span>${msg}</span>
+      <button class="btn small" onclick="editPlan(-1)">予定を入れる</button></div>`;
+  }
+  const lines = up.map(p => {
+    const now = state.today >= stayFrom(p);
+    return `<div class="pi"><div class="pl"><small>${now ? '今の勤務' : '次の勤務'}</small><br><b>${planText(p)}</b>${p.pre ? '<span class="pt">前泊</span>' : ''}${p.post ? '<span class="pt">後泊</span>' : ''}</div>
+      <button class="btn plain small" onclick="editPlan(${ps.indexOf(p)})">変える</button></div>`;
+  }).join('');
+  const last = askNext(n);
+  const ask = last ? `<div class="ask"><b>${md(stayTo(last))}に帰ったあと、次はいつ来ますか？</b>
+      <div class="arow"><button class="btn small" onclick="editPlan(-1)">${icon('plus')}次の予定を入れる</button>
+      <button class="btn plain small" onclick="laterNext()">まだ決まっていない</button></div></div>`
+    : `<button class="nextbtn" onclick="editPlan(-1)">${icon('plus')}次の予定を入れる</button>`;
+  return `<div class="plan list">${icon('cal')}<div class="pls">${lines}${ask}</div></div>`;
+}
+function laterNext() {
+  const last = askNext(who());
+  if (last) store.set('ryoNextLater|' + who() + '|' + last.end, true);
+  renderMain(); toast('決まったら「次の予定を入れる」から入れてください');
+}
+
+let planIdx = -1;   // 予定の入力パネルで直している回（-1 は新しい回）
+function editPlan(i) {
+  if (pendingCount() > 0) return toast('未確定の食事の変更があります。先に「確定する」か「元に戻す」を押してください', true);
+  planIdx = i;
+  planDraft = [i >= 0 ? Object.assign({}, plansOf(who())[i]) : { start: '', end: '', pre: false, post: false }];
+  renderPlan();
+}
+function setP(i, k, v) {
+  planDraft[i][k] = v;
+  if (k === 'start' && v && (!planDraft[i].end || planDraft[i].end < v)) planDraft[i].end = v;
+  renderPlan();
+}
+
+function renderPlan() {
+  const sheet = document.getElementById('sheet');
+  const rows = planDraft.map((p, i) => `
+    <div class="period">
+      <div class="pr">
+        <div><label>勤務の初日</label><input type="date" value="${p.start}" ${planIdx < 0 ? `min="${state.today}"` : ''} onchange="setP(${i},'start',this.value)"></div>
+        <span class="tilde">〜</span>
+        <div><label>最終日</label><input type="date" value="${p.end}" min="${p.start || state.today}" onchange="setP(${i},'end',this.value)"></div>
+        <span></span>
+      </div>
+      <div class="chips">
+        <button class="chip ${p.pre ? 'on' : ''}" onclick="setP(${i},'pre',${!p.pre})">${p.pre ? '前泊する' : '前泊しない'}
+          <small>${p.start ? md(addDays_(p.start, -1)) + ' の夜から' : '前の日の夜から'}</small></button>
+        <button class="chip ${p.post ? 'on' : ''}" onclick="setP(${i},'post',${!p.post})">${p.post ? '後泊する' : '後泊しない'}
+          <small>${p.end ? md(addDays_(p.end, 1)) + ' の朝まで' : '次の日の朝まで'}</small></button>
+      </div>
+    </div>`).join('');
+  const ok = planDraft.filter(p => p.start && p.end && p.end >= p.start);
+  let prev = '<div class="preview">初日と最終日を選ぶと、食事が自動で「食べる」になります</div>';
+  if (ok.length) {
+    const n = Object.keys(planSlots_(ok)).length;
+    const stays = ok.map(p => {
+      const a = p.pre ? md(addDays_(p.start, -1)) + ' 夕食' : md(p.start) + ' 朝食';
+      const b = p.post ? md(addDays_(p.end, 1)) + ' 朝食' : md(p.end) + ' 夕食';
+      return a + ' 〜 ' + b;
+    }).join('<br>');
+    prev = `<div class="preview"><b>${stays}</b><br>この ${n}回の食事が「食べる」になります
+      <div class="sub">食べない回は、保存したあと週の画面で外してください。締切を過ぎた週の食事は変わりません（担当者にLINE）。</div></div>`;
+  }
+  sheet.innerHTML = `<div class="panel" role="dialog" aria-label="勤務の予定">
+    <div class="ph"><h2>${target ? esc(target) + ' さんの' : ''}${planIdx < 0 ? (upcoming(who()).length ? '次の勤務' : '勤務の予定') : '勤務の予定を変える'}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
+    <div class="status">${planIdx < 0 ? '来てから帰るまでの1回分を入れてください。予定が変わったら、いつでも直せます' : '予定が変わったら、いつでも直せます'}</div>
+    ${rows}
+    ${prev}
+    <div class="prow">
+      ${planIdx >= 0 ? '<button class="btn plain" onclick="clearPlan()" style="margin-right:auto">この予定を消す</button>' : ''}
+      <button class="btn plain" onclick="closeDay()">やめる</button>
+      <button class="btn" onclick="savePlanUI()" ${saving ? 'disabled' : ''}>${icon('check')}${saving ? '保存中…' : '保存する'}</button>
+    </div>
+  </div>`;
+  sheet.hidden = false;
+}
+
+// 直した1回分を、ほかの回と合わせて保存する（remove=true ならその回を消す）
+async function savePlanUI(remove) {
+  const p = planDraft[0];
+  const others = plansOf(who()).filter((x, i) => i !== planIdx);
+  if (!remove) {
+    if (!p.start || !p.end) return toast('勤務の初日と最終日を選んでください', true);
+    const hit = others.find(x => stayFrom(p) <= stayTo(x) && stayFrom(x) <= stayTo(p));
+    if (hit) return toast('ほかの予定（' + planText(hit) + '）と日付が重なっています', true);
+  }
+  const ps = (remove ? others : others.concat([p])).sort((a, b) => a.start < b.start ? -1 : 1);
+  saving = true; renderPlan();
+  try {
+    const r = await call('savePlan', me.name, me.pin, ps, who());
+    state = r.state;
+    planDraft = null; document.getElementById('sheet').hidden = true;
+    const parts = [];
+    if (r.added) parts.push('食事 ' + r.added + '回を「食べる」に');
+    if (r.removed) parts.push(r.removed + '回を取り消し');
+    toast('予定を保存しました' + (parts.length ? '。' + parts.join('、') : '') + (r.skipped ? '（締切済みの週は変えていません）' : ''));
+  } catch (e) { toast(e.message, true); }
+  finally { saving = false; render(); }
+}
+function clearPlan() { savePlanUI(true); }
+
+// いる人の一覧：横に日付、縦に人。勤務は塗りつぶし、前泊・後泊は薄い色
+function stayHtml() {
+  const days = state.weeks.flatMap(w => w.days).filter(d => d.date >= state.today);
+  const first = n => plansOf(n).reduce((m, p) => (p.pre ? addDays_(p.start, -1) : p.start) < m ? (p.pre ? addDays_(p.start, -1) : p.start) : m, '9999');
+  const people = state.names.filter(n => days.some(d => stayKind(n, d.date))).sort((a, b) => first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0);
+  const head = days.map((d, i) => {
+    const w = dowOf(d.date), day = Number(d.date.slice(8));
+    const label = i === 0 || day === 1 ? md(d.date) : day;   // 月は最初の列と1日だけに出す
+    return `<th class="${w === 0 ? 'sun' : w === 6 ? 'sat' : ''} ${w === 3 ? 'wed' : ''} ${d.date === state.today ? 'today' : ''}" style="padding:3px 3px">${label}<br>${'日月火水木金土'[w]}</th>`;
+  }).join('');
+  const rows = people.map(n => `<tr class="${me && n === who() ? 'mine' : ''}"><td class="nm" title="${esc(n)}">${esc(n)}</td>${days.map(d => {
+    const k = stayKind(n, d.date), wed = dowOf(d.date) === 3 ? 'wed' : '';
+    return k === '勤務' ? `<td class="w ${wed}" title="${esc(n)} ${md(d.date)} 勤務"></td>`
+         : k ? `<td class="p ${wed}" title="${esc(n)} ${md(d.date)} ${k}">${k.charAt(0)}</td>` : `<td class="${wed}"></td>`;
+  }).join('')}</tr>`).join('');
+  const foot = days.map(d => `<td class="${dowOf(d.date) === 3 ? 'wed' : ''}">${people.filter(n => stayKind(n, d.date)).length}</td>`).join('');
+  return `${todoHtml()}
+    <div class="legend"><span><i style="background:var(--accent)"></i>勤務</span><span><i style="background:var(--accent-weak);border:1px solid var(--accent)"></i>前泊・後泊</span><span>横にずらすと先の日付</span></div>
+    <div class="stay-wrap"><table class="stay">
+      <thead><tr><th class="nm">名前</th>${head}</tr></thead>
+      <tbody>${rows || `<tr><td class="nm">まだいません</td></tr>`}</tbody>
+      <tfoot><tr><td class="nm">寮にいる人</td>${foot}</tr></tfoot>
+    </table></div>`;
+}
+
+// 担当者だけ：次の予定がまだの人（今いない人と、3日以内に帰って次が未定の人）
+function todoGroups() {
+  const away = state.names.filter(n => !upcoming(n).length);
+  const leaving = state.names.filter(n => { const up = upcoming(n);
+    return up.length === 1 && daysBetween(state.today, stayTo(up[0])) <= 3; });
+  return { away, leaving };
+}
+function todoHtml() {
+  if (!me || !me.isAdmin) return '';
+  const g = todoGroups();
+  if (!g.away.length && !g.leaving.length) return '';
+  const list = a => `<div class="names">${a.map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
+  return `<div class="todo"><b>次の予定がまだの人 ${g.away.length + g.leaving.length}人</b>
+    ${g.leaving.length ? '<div class="tg">もうすぐ帰る人（3日以内）</div>' + list(g.leaving) : ''}
+    ${g.away.length ? '<div class="tg">今いなくて、次に来る予定もない人</div>' + list(g.away) : ''}
+    <button class="btn plain small" onclick="copyTodo()">${icon('copy')}名前をコピー</button></div>`;
+}
+async function copyTodo() {
+  const g = todoGroups(), none = g.leaving.concat(g.away);
+  const text = '次に寮に来る予定がまだの人：' + none.join('、') + '\n決まったらアプリの「次の予定を入れる」からお願いします';
+  try { await navigator.clipboard.writeText(text); toast('コピーしました'); } catch (e) { toast('コピーできませんでした', true); }
+}
+
+function toggleMenu(e) { e.stopPropagation(); menuOpen = !menuOpen; renderLogin(); }
+document.addEventListener('click', e => {
+  if (menuOpen && !e.target.closest('#menu') && !e.target.closest('.mebtn')) { menuOpen = false; renderLogin(); }
+});
+
+// 見本用：上の帯のボタンで、PINを入れずにその人として入る
+function demoAs(name) {
+  pending = {}; target = ''; menuOpen = false; planDraft = null; openDate = '';
+  document.getElementById('sheet').hidden = true;
+  const r = ROSTER.find(x => x.name === name);
+  me = r ? { name: r.name, pin: r.pin, isAdmin: !!r.admin } : null;
+  render(); window.scrollTo(0, 0);
+}
+
+init();
+</script>
+</body>
+</html>
