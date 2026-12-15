@@ -1731,7 +1731,7 @@ function planLineHtml() {
   const lines = up.map(p => {
     const now = state.today >= stayFrom(p);
     return `<div class="pi"><div class="pl"><small>${now ? '今の勤務' : '次の勤務'}</small><br><b>${planText(p)}</b>${p.pre ? '<span class="pt">前泊</span>' : ''}${p.post ? '<span class="pt">後泊</span>' : ''}</div>
-      <button class="btn plain small" onclick="editPlan(${ps.indexOf(p)})">変える</button></div>`;
+      <button class="btn plain small" onclick="editPlan(${ps.indexOf(p)})">変更</button></div>`;
   }).join('');
   const last = askNext(n);
   const ask = last ? `<div class="ask"><b>${md(stayTo(last))}に帰ったあと、次はいつ来ますか？</b>
@@ -1789,7 +1789,7 @@ function renderPlan() {
       食べない回は、保存したあと週の画面で外してください。締切を過ぎた週の食事は変わりません（担当者にLINE）。</div></div>`;
   }
   sheet.innerHTML = `<div class="panel" role="dialog" aria-label="勤務の予定">
-    <div class="ph"><h2>${target ? esc(target) + ' さんの' : ''}${planIdx < 0 ? (upcoming(who()).length ? '次の勤務' : '勤務の予定') : '勤務の予定を変える'}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
+    <div class="ph"><h2>${target ? esc(target) + ' さんの' : ''}${planIdx < 0 ? (upcoming(who()).length ? '次の勤務' : '勤務の予定') : '勤務の予定を変更'}</h2><button onclick="closeDay()" aria-label="閉じる">${icon('x')}</button></div>
     <div class="status">${planIdx < 0 ? '来てから帰るまでの1回分を入れてください。予定が変わったら、いつでも直せます' : '予定が変わったら、いつでも直せます'}</div>
     ${rows}
     ${prev}
@@ -1824,7 +1824,7 @@ async function savePlanUI(remove) {
   } catch (e) { toast(e.message, true); }
   finally { saving = false; render(); }
 }
-// 「変える」の画面の「削除」：確かめてから、その回を消す（食べる予定も取り消す）
+// 「変更」の画面の「削除」：確かめてから、その回を消す（食べる予定も取り消す）
 function clearPlan() {
   const p = plansOf(who())[planIdx];
   if (!p || !confirm(planText(p) + ' の勤務を削除します。この回の食事の申告も取り消されます（締切済みの週は変わりません）。よろしいですか？')) return;
