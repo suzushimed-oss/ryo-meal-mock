@@ -232,6 +232,9 @@
   .ask .arow { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   .todo .tg { font-size: 12px; margin-top: 6px; }
   .na { font-size: 11px; font-weight: 400; color: var(--lock); }
+  /* 日付の詳細パネルの名前：姓名の間にも空白があるので、人と人の間に / を入れて区切る */
+  .meal .names .nm { margin-right: 6px; }
+  .meal .names .nm:not(:last-child)::after { content: '/'; margin-left: 6px; color: var(--sub); font-weight: 400; }
   .cell.nocell { background: var(--bg); }
   .daybtn .sk { font-size: 10.5px; border-radius: 2px; padding: 0 4px; background: var(--accent-weak); color: var(--accent); font-weight: 700; }
   /* 予定の入力パネル */
@@ -1764,10 +1767,10 @@ function renderPlan() {
         <span></span>
       </div>
       <div class="chips">
-        <button class="chip ${p.pre ? 'on' : ''}" onclick="setP(${i},'pre',${!p.pre})">${p.pre ? '前泊する' : '前泊しない'}
-          <small>${p.start ? md(addDays_(p.start, -1)) + ' の夜・食事なし' : '前の夜・食事なし'}</small></button>
-        <button class="chip ${p.post ? 'on' : ''}" onclick="setP(${i},'post',${!p.post})">${p.post ? '後泊する' : '後泊しない'}
-          <small>${p.end ? md(p.end) + ' の夜・食事なし' : 'あとの夜・食事なし'}</small></button>
+        <button class="chip ${p.pre ? 'on' : ''}" onclick="setP(${i},'pre',${!p.pre})" aria-pressed="${p.pre}">${p.pre ? icon('check') : ''}前泊する
+          <small>${p.start ? md(addDays_(p.start, -1)) + ' の夜、' + md(p.start) + ' の朝の食事なし' : '初日の前日の夜、初日の朝の食事なし'}</small></button>
+        <button class="chip ${p.post ? 'on' : ''}" onclick="setP(${i},'post',${!p.post})" aria-pressed="${p.post}">${p.post ? icon('check') : ''}後泊する
+          <small>${p.end ? md(p.end) + ' の夜、' + md(addDays_(p.end, 1)) + ' の朝の食事なし' : '最終日の夜、翌朝の食事なし'}</small></button>
       </div>
     </div>`).join('');
   const ok = planDraft.filter(p => p.start && p.end && p.end >= p.start);
