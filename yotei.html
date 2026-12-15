@@ -999,14 +999,13 @@ if (typeof module !== 'undefined') {
 /**
  * 勤務の予定から、食事が出る枠を決める（今シーズンのルール）。
  * 「勤務後に泊まる夜の夕食と、その翌朝の朝食」だけが出る。
- *   勤務日の夜に寮に泊まる（＝翌日も勤務、または後泊）→ その日の夕食と翌日の朝食
- *   前泊は素泊まり（食事なし）。勤務の初日の朝食と、最終日の夕食（後泊しない場合）は出ない
+ *   翌日も勤務がある夜 → その日の夕食と翌日の朝食
+ *   前泊・後泊は素泊まり（食事なし）。勤務の初日の朝食と最終日の夕食は出ない
  */
 function planSlots_(periods) {
   const s = {};
   (periods || []).forEach(function (p) {
-    const lastNight = p.post ? p.end : addDays_(p.end, -1);   // 勤務後に泊まる最後の夜
-    for (let d = p.start; d <= lastNight; d = addDays_(d, 1)) {
+    for (let d = p.start; d < p.end; d = addDays_(d, 1)) {
       s[d + '|夕'] = true;
       s[addDays_(d, 1) + '|朝'] = true;
     }
@@ -1581,7 +1580,7 @@ function toggle(date, meal) {
   if (!me) { closeDay(); toast('先に名前とPINを入力してください', true); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (!canEdit(f.w)) { toast('締切済みです。担当者にLINEで連絡してください', true); return; }
   if (!me.isAdmin && !shownState(date, meal) && !canEat(date, meal)) {
-    toast('食事が出るのは、勤務後に泊まる夜の夕食と翌朝の朝食だけです。勤務の予定を確かめてください', true); return; }
+    toast('食事が出るのは、翌日も勤務がある夜の夕食と、その翌朝の朝食だけです。勤務の予定を確かめてください', true); return; }
   if (saving) return;
   setState(date, meal, !shownState(date, meal));
   renderMain(); renderBar(); if (openDate) renderDay();
@@ -1768,7 +1767,7 @@ function renderPlan() {
         <button class="chip ${p.pre ? 'on' : ''}" onclick="setP(${i},'pre',${!p.pre})">${p.pre ? '前泊する' : '前泊しない'}
           <small>${p.start ? md(addDays_(p.start, -1)) + ' の夜・食事なし' : '前の夜・食事なし'}</small></button>
         <button class="chip ${p.post ? 'on' : ''}" onclick="setP(${i},'post',${!p.post})">${p.post ? '後泊する' : '後泊しない'}
-          <small>${p.end ? md(p.end) + ' 夕食と翌朝食つき' : '夕食と翌朝食つき'}</small></button>
+          <small>${p.end ? md(p.end) + ' の夜・食事なし' : 'あとの夜・食事なし'}</small></button>
       </div>
     </div>`).join('');
   const ok = planDraft.filter(p => p.start && p.end && p.end >= p.start);
@@ -1780,7 +1779,7 @@ function renderPlan() {
     prev = keys.length
       ? `<div class="preview"><b>${nm(keys[0])} 〜 ${nm(keys[keys.length - 1])}</b><br>この ${keys.length}回の食事が「食べる」になります`
       : `<div class="preview"><b>食事はありません</b><br>勤務のあとに泊まらないためです`;
-    prev += `<div class="sub">食事が出るのは、勤務後に泊まる夜の夕食と翌朝の朝食だけです。前泊は素泊まり、勤務初日の朝食と最終日の夕食は出ません。<br>
+    prev += `<div class="sub">食事が出るのは、翌日も勤務がある夜の夕食と、その翌朝の朝食だけです。前泊・後泊は素泊まりで、勤務初日の朝食と最終日の夕食も出ません。<br>
       食べない回は、保存したあと週の画面で外してください。締切を過ぎた週の食事は変わりません（担当者にLINE）。</div></div>`;
   }
   sheet.innerHTML = `<div class="panel" role="dialog" aria-label="勤務の予定">
